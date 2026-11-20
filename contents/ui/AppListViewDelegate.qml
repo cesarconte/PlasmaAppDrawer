@@ -12,6 +12,15 @@ import "../code/tools.js" as Tools
 
 T.ItemDelegate {
 	id: listDelegate
+	Drag.active: ma.pressed && isDraging
+	Drag.source: listDelegate
+	Drag.keys: ["text/uri-list", "text/x-plasmoidservicename"]
+	Drag.mimeData: {
+		if ("pluginName" in model) {
+			return { "text/x-plasmoidservicename": model.pluginName };
+		}
+		return { "text/uri-list": model.url };
+	}
 
 	property bool compact: Plasmoid.configuration.compactListItems
 	property bool showDescription: Plasmoid.configuration.showListItemDescription
@@ -169,13 +178,6 @@ T.ItemDelegate {
 		}
 		onPositionChanged: {
 			isDraging = pressed
-			if (pressed && canDrag){
-				if ("pluginName" in model) {
-					dragHelper.startDrag(kicker, model.url, model.decoration, "text/x-plasmoidservicename", model.pluginName);
-				} else {
-					dragHelper.startDrag(kicker, model.url, model.decoration);
-				}
-			}
 		}
 	}
 	ActionMenu {

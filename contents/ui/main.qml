@@ -201,8 +201,12 @@ PlasmoidItem {
 
     // Global shortcut is configured via preferences / panel (default set in ConfigGeneral)
 
-    function action_menuedit() {
+    function runMenuEditor() {
         executable.exec("kmenuedit &");
+    }
+
+    function action_menuedit() {
+        runMenuEditor();
     }
 
     Component {

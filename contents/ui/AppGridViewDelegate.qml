@@ -8,6 +8,20 @@ import "../code/tools.js" as Tools
 
 Item {
 	id: gridDelegate
+	Drag.active: ma.pressed && isDraging
+	Drag.source: gridDelegate
+	Drag.keys: ["text/uri-list", "text/x-plasmoidservicename"]
+	Drag.mimeData: {
+		if ("pluginName" in model) {
+			return { "text/x-plasmoidservicename": model.pluginName };
+		}
+		return { "text/uri-list": model.url };
+	}
+	Drag.onDragStarted: {
+		if (!("pluginName" in model)) {
+			kicker.dragSource = gridDelegate;
+		}
+	}
 
 	property var triggerModel
 
@@ -169,14 +183,6 @@ Item {
 
 		onPositionChanged: {
 			isDraging = pressed
-			if (pressed){
-				if ("pluginName" in model) {
-					dragHelper.startDrag(kicker, model.url, model.decoration, "text/x-plasmoidservicename", model.pluginName);
-				} else {
-					kicker.dragSource = gridDelegate;
-					dragHelper.startDrag(kicker, model.url, model.icon);
-				}
-			}
 		}
 	}
 	ActionMenu {

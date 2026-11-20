@@ -58,6 +58,13 @@ function fillActionMenu(i18n, actionMenu, actionList, favoriteModel, favoriteId,
         }
     }
 
+    actions.push({ type: "separator" });
+    actions.push({
+        text: i18n("Editar aplicaciones…"),
+        icon: "kmenuedit",
+        actionId: "_menu_edit"
+    });
+
     actionMenu.actionList = actions;
 }
 
@@ -74,6 +81,13 @@ function triggerAction(model, index, actionId, actionArgument, kicker) {
             kicker.toggleDockPin(actionArgument.url);
         }
         return false;
+    }
+
+    if (actionId === "_menu_edit") {
+        if (kicker) {
+            kicker.runMenuEditor();
+        }
+        return true;
     }
 
     if (actionId === "_show_in_folder") {
