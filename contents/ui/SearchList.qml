@@ -12,6 +12,7 @@ Item {
     property alias count: resultsView.count
     property alias currentIndex: resultsView.currentIndex
     property alias model: resultsView.model
+    property bool queryFinished: false
 
     function triggerCurrent() {
         if (resultsView.count > 0) {
@@ -232,7 +233,7 @@ Item {
     // Empty state hint
     Loader {
         anchors.fill: parent
-        active: resultsView.count === 0 && runnerModel.query.length > 0
+        active: searchList.queryFinished && resultsView.count === 0 && runnerModel.query.length > 0
         visible: active
 
         sourceComponent: PlasmaExtras.PlaceholderMessage {
@@ -242,16 +243,19 @@ Item {
         }
     }
 
+    // The runner model is mutated in place while a query is in flight. Attaching
+    // the view only once the query has finished avoids stale delegates that stay
+    // on screen overlapping the new results.
     Connections {
         target: runnerModel
-        function onQueryChanged() { 
-            resultsView.model = runnerModel.modelForRow(0);
+        function onQueryChanged() {
+            searchList.queryFinished = false;
+            resultsView.model = null;
             resultsView.currentIndex = 0;
         }
         function onQueryFinished() {
-            if (!resultsView.model) {
-                resultsView.model = runnerModel.modelForRow(0);
-            }
+            searchList.queryFinished = true;
+            resultsView.model = runnerModel.modelForRow(0);
             if (resultsView.currentIndex < 0 && resultsView.count > 0) {
                 resultsView.currentIndex = 0;
             }
