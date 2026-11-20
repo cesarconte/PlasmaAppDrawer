@@ -23,7 +23,7 @@ Item {
     function refreshCategories() {
         if (typeof rootModel === "undefined" || !rootModel || rootModel.count === 0) return;
         var list = [];
-        for (var i = 4; i < rootModel.count; i++) {
+        for (var i = 0; i < rootModel.count; i++) {
             var name = rootModel.data(rootModel.index(i, 0), Qt.DisplayRole);
             if (!name || String(name).trim() === "" || name === "Inicio y apagado") continue;
             var sub = rootModel.modelForRow(i);
@@ -63,29 +63,7 @@ Item {
 
             readonly property real cardWidth: Math.max(160, Math.floor((width - 28) / 2))
 
-            // 1. Smart Card: Sugerencias (Top used / recent apps)
-            CategoryCard {
-                title: i18n("Sugerencias")
-                categoryModel: (appsCategorized.refreshKey >= 0 && typeof rootModel !== "undefined" && rootModel && rootModel.count > 0) ? rootModel.modelForRow(0) : null
-                width: overviewFlow.cardWidth
-                onExpandRequested: {
-                    appsCategorized.expandedCategoryModel = categoryModel;
-                    appsCategorized.expandedCategoryTitle = i18n("Sugerencias");
-                }
-            }
-
-            // 2. Smart Card: Añadidas recientemente
-            CategoryCard {
-                title: i18n("Añadidas recientemente")
-                categoryModel: (appsCategorized.refreshKey >= 0 && typeof rootModel !== "undefined" && rootModel && rootModel.count > 2) ? rootModel.modelForRow(2) : null
-                width: overviewFlow.cardWidth
-                onExpandRequested: {
-                    appsCategorized.expandedCategoryModel = categoryModel;
-                    appsCategorized.expandedCategoryTitle = i18n("Añadidas recientemente");
-                }
-            }
-
-            // 3. Regular Categories from system (Desarrollo, Gráficos, Internet, etc.)
+            // Categories from system (sorted alphabetically)
             Repeater {
                 model: appsCategorized.categoriesList
 

@@ -8,6 +8,9 @@
 #include <QIcon>
 #include <QUrl>
 #include <QProcess>
+#include <QSet>
+#include <algorithm>
+#include <functional>
 
 AppsModel::AppsModel(QObject *parent) : QAbstractListModel(parent) {}
 
@@ -125,7 +128,7 @@ void AppModel::reload() {
 
     KServiceGroup::Ptr root = KServiceGroup::root();
     if (root && root->isValid()) {
-        for (const KSycocaEntry::Ptr &e : root->entries()) {
+        for (const KSycocaEntry::Ptr &e : root->entries(true, true)) {
             if (!e || !e->isType(KST_KServiceGroup)) continue;
             auto g = KServiceGroup::Ptr(static_cast<KServiceGroup*>(e.data()));
             if (!g || !g->isValid() || g->noDisplay()) continue;
@@ -134,23 +137,46 @@ void AppModel::reload() {
             if (cat.name.isEmpty()) cat.name = g->name();
             cat.icon = g->icon();
             cat.model = new AppsModel(this);
-            for (const KSycocaEntry::Ptr &ae : g->entries()) {
-                if (!ae || !ae->isType(KST_KService)) continue;
-                auto s = KService::Ptr(static_cast<KService*>(ae.data()));
-                if (!s || !s->isValid() || !s->isApplication() || s->noDisplay()) continue;
-                AppsModel::App a;
-                a.name = s->name();
-                a.description = s->comment();
-                a.url = s->entryPath();
-                a.icon = s->icon();
-                a.appId = s->desktopEntryName();
-                a.category = cat.name;
-                cat.model->m_apps.append(a);
-            }
+
+            QSet<QString> seenApps;
+            std::function<void(const KServiceGroup::Ptr &)> collectApps = [&](const KServiceGroup::Ptr &group) {
+                if (!group || !group->isValid() || group->noDisplay()) return;
+                for (const KSycocaEntry::Ptr &ae : group->entries(true, true)) {
+                    if (!ae) continue;
+                    if (ae->isType(KST_KServiceGroup)) {
+                        collectApps(KServiceGroup::Ptr(static_cast<KServiceGroup*>(ae.data())));
+                    } else if (ae->isType(KST_KService)) {
+                        auto s = KService::Ptr(static_cast<KService*>(ae.data()));
+                        if (!s || !s->isValid() || !s->isApplication() || s->noDisplay()) continue;
+                        const QString key = s->desktopEntryName().isEmpty() ? s->entryPath() : s->desktopEntryName();
+                        if (seenApps.contains(key)) continue;
+                        seenApps.insert(key);
+                        AppsModel::App a;
+                        a.name = s->name();
+                        a.description = s->comment();
+                        a.url = s->entryPath();
+                        a.icon = s->icon();
+                        a.appId = s->desktopEntryName();
+                        a.category = cat.name;
+                        cat.model->m_apps.append(a);
+                    }
+                }
+            };
+            collectApps(g);
+
+            std::sort(cat.model->m_apps.begin(), cat.model->m_apps.end(), [](const AppsModel::App &a, const AppsModel::App &b) {
+                return QString::localeAwareCompare(a.name, b.name) < 0;
+            });
+
             if (!cat.model->m_apps.isEmpty()) m_categories.append(cat);
             else delete cat.model;
         }
     }
+
+    std::sort(m_categories.begin(), m_categories.end(), [](const Category &a, const Category &b) {
+        return QString::localeAwareCompare(a.name, b.name) < 0;
+    });
+
     endResetModel();
     Q_EMIT countChanged();
     Q_EMIT refreshed();
