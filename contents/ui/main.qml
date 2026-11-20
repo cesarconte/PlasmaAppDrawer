@@ -202,7 +202,7 @@ PlasmoidItem {
     // Global shortcut is configured via preferences / panel (default set in ConfigGeneral)
 
     function action_menuedit() {
-        processRunner.runMenuEditor();
+        executable.exec("kmenuedit &");
     }
 
     Component {
@@ -295,10 +295,6 @@ PlasmoidItem {
         dragIconSize: Kirigami.Units.iconSizes.medium
     }
 
-    Kicker.ProcessRunner {
-        id: processRunner;
-    }
-
     KSvg.FrameSvgItem {
         id: highlightItemSvg
 
@@ -340,7 +336,7 @@ PlasmoidItem {
             text: i18n("Edit Applications…")
             icon.name: "kmenuedit"
             visible: Plasmoid.immutability !== PlasmaCore.Types.SystemImmutable
-            onTriggered: processRunner.runMenuEditor()
+            onTriggered: executable.exec("kmenuedit &")
         }
     ]
 
