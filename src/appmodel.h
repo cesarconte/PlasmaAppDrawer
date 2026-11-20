@@ -12,23 +12,24 @@
 class AppsModel : public QAbstractListModel {
     Q_OBJECT
     QML_ELEMENT
+    Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
 public:
     enum Roles {
         DisplayRole = Qt::DisplayRole,
         DecorationRole = Qt::DecorationRole,
         NameRole = Qt::UserRole + 1,
-        DescriptionRole,
-        UrlRole,
-        IconRole,
-        AppIdRole,
-        CategoryRole,
-        PluginNameRole,
-        FavoriteIdRole,
-        HasActionListRole,
-        ActionListRole,
-        CheckedRole,
-        EnabledRole,
-        TitleRole,
+        DescriptionRole = Qt::UserRole + 2,
+        AppIdRole = Qt::UserRole + 3,       // 259
+        IconRole = Qt::UserRole + 4,
+        CategoryRole = Qt::UserRole + 5,
+        PluginNameRole = Qt::UserRole + 6,
+        FavoriteIdRole = Qt::UserRole + 7,
+        HasActionListRole = Qt::UserRole + 8,
+        ActionListRole = Qt::UserRole + 9,  // 265
+        UrlRole = Qt::UserRole + 10,        // 266
+        CheckedRole = Qt::UserRole + 11,
+        EnabledRole = Qt::UserRole + 12,
+        TitleRole = Qt::UserRole + 13,
     };
     Q_ENUM(Roles)
 
@@ -50,6 +51,9 @@ private:
 class AppModel : public QAbstractListModel {
     Q_OBJECT
     QML_ELEMENT
+    Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
+    Q_PROPERTY(QObject* favoritesModel READ favoritesModel CONSTANT)
+    Q_PROPERTY(QObject* systemFavoritesModel READ systemFavoritesModel CONSTANT)
     Q_PROPERTY(bool autoPopulate READ autoPopulate WRITE setAutoPopulate)
     Q_PROPERTY(int appNameFormat READ appNameFormat WRITE setAppNameFormat)
     Q_PROPERTY(bool flat READ flat WRITE setFlat)
@@ -88,7 +92,7 @@ public:
     bool showRecentApps() const { return false; } void setShowRecentApps(bool){ }
     bool showRecentDocs() const { return false; } void setShowRecentDocs(bool){ }
     bool showPowerSession() const { return false; } void setShowPowerSession(bool){ }
-    int recentOrdering() const { return 0; } void setRecentOrdering(int v){ if (v!=m_recentOrdering){m_recentOrdering=v; Q_EMIT recentOrderingChanged();} }
+    int recentOrdering() const { return m_recentOrdering; } void setRecentOrdering(int v){ if (v!=m_recentOrdering){m_recentOrdering=v; Q_EMIT recentOrderingChanged();} }
     QObject *appletInterface() const { return nullptr; } void setAppletInterface(QObject*){ }
 
 Q_SIGNALS:
@@ -110,8 +114,11 @@ private:
 class FavoritesModel : public QAbstractListModel {
     Q_OBJECT
     QML_ELEMENT
+    Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
+    Q_PROPERTY(QStringList favorites READ favorites WRITE setFavorites NOTIFY favoritesChanged)
 public:
     enum Roles { DisplayRole = Qt::DisplayRole };
+    explicit FavoritesModel(QObject *parent = nullptr);
     explicit FavoritesModel(const QString &client, QObject *parent = nullptr);
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;

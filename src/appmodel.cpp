@@ -156,6 +156,10 @@ void AppModel::reload() {
     Q_EMIT refreshed();
 }
 
+FavoritesModel::FavoritesModel(QObject *parent) : QAbstractListModel(parent) {
+    load();
+}
+
 FavoritesModel::FavoritesModel(const QString &client, QObject *parent) : QAbstractListModel(parent), m_client(client) {
     load();
 }

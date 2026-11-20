@@ -15,14 +15,16 @@ Item {
     property bool queryFinished: false
 
     function triggerCurrent() {
-        if (resultsView.count > 0) {
-            var targetIdx = Math.max(0, resultsView.currentIndex);
-            if (resultsView.model && resultsView.model.trigger) {
-                resultsView.model.trigger(targetIdx, "", null);
-                if (typeof root !== "undefined" && root && root.toggle) {
-                    root.toggle();
-                } else if (typeof kicker !== "undefined" && kicker && kicker.dashWindow) {
-                    kicker.dashWindow.visible = false;
+        var activeModel = resultsView.model ? resultsView.model : runnerModel;
+        if (activeModel && activeModel.count > 0) {
+            var targetIdx = resultsView.model ? Math.max(0, resultsView.currentIndex) : 0;
+            if (activeModel.trigger) {
+                if (activeModel.trigger(targetIdx, "", null)) {
+                    if (typeof root !== "undefined" && root && root.toggle) {
+                        root.toggle();
+                    } else if (typeof kicker !== "undefined" && kicker && kicker.dashWindow) {
+                        kicker.dashWindow.visible = false;
+                    }
                 }
             }
         }
@@ -255,10 +257,14 @@ Item {
         }
         function onQueryFinished() {
             searchList.queryFinished = true;
-            resultsView.model = runnerModel.modelForRow(0);
+            resultsView.model = runnerModel;
             if (resultsView.currentIndex < 0 && resultsView.count > 0) {
                 resultsView.currentIndex = 0;
             }
+        }
+        function onQueryStringChangeRequested(queryString, pos) {
+            searchBar.textField.text = queryString;
+            searchBar.textField.cursorPosition = pos;
         }
     }
 
