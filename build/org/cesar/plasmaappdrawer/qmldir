@@ -1,0 +1,8 @@
+module org.cesar.plasmaappdrawer
+linktarget plasmaappdrawermodelsplugin
+optional plugin plasmaappdrawermodelsplugin
+classname org_cesar_plasmaappdrawerPlugin
+typeinfo plasmaappdrawermodels.qmltypes
+prefer :/org/cesar/plasmaappdrawer/
+depends QtQuick
+

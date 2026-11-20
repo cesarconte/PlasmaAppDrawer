@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/org/cesar/plasmaappdrawer">
+    <file alias="qmldir">/home/cesar/Proyectos/PlasmaAppDrawer/build/org/cesar/plasmaappdrawer/qmldir</file>
+  </qresource>
+</RCC>
+

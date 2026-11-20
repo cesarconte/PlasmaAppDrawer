@@ -31,6 +31,7 @@ import org.kde.taskmanager as TaskManager
 import org.kde.ksvg as KSvg
 
 
+import org.cesar.plasmaappdrawer 1.0
 import org.kde.kirigami 2.20 as Kirigami
 import CachyOS.UI
 
@@ -216,7 +217,7 @@ PlasmoidItem {
         MenuRepresentation { }
     }
 
-    Kicker.RootModel {
+    AppModel {
         id: rootModel
 
         autoPopulate: false
@@ -282,7 +283,7 @@ PlasmoidItem {
         }
     }
 
-    Kicker.RunnerModel {
+    RunnersModel {
         id: runnerModel
 
         favoritesModel: globalFavorites

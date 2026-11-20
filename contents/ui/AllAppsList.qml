@@ -53,7 +53,7 @@ ColumnLayout {
 		return categories;
 	}
 
-	property var slicedCategories: appsCategoriesList.slice(1)
+	property var slicedCategories: appsCategoriesList.slice(0)
 
 	function updateShowedModel(index){
 		currentModel = rootModel.modelForRow(index);

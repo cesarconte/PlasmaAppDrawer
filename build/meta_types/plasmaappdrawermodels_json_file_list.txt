@@ -1,0 +1,2 @@
+/home/cesar/Proyectos/PlasmaAppDrawer/build/plasmaappdrawermodels_autogen/include/../UVLADIE3JM/moc_appmodel.cpp.json
+/home/cesar/Proyectos/PlasmaAppDrawer/build/plasmaappdrawermodels_autogen/include/../UVLADIE3JM/moc_runnersmodel.cpp.json
