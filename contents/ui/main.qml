@@ -30,7 +30,6 @@ import org.kde.taskmanager as TaskManager
 
 import org.kde.ksvg as KSvg
 
-import org.kde.plasma.private.kicker 0.1 as Kicker
 
 import org.kde.kirigami 2.20 as Kirigami
 import CachyOS.UI
@@ -45,8 +44,6 @@ PlasmoidItem {
     property bool isDash: false
 
     preferredRepresentation: fullRepresentation
-
-    property Item dragSource: null
 
     // Running tasks model for active app dots and badges
     TaskManager.TasksModel {
@@ -293,12 +290,6 @@ PlasmoidItem {
         mergeResults: true
     }
 
-    Kicker.DragHelper {
-        id: dragHelper
-
-        dragIconSize: Kirigami.Units.iconSizes.medium
-    }
-
     KSvg.FrameSvgItem {
         id: highlightItemSvg
 
@@ -331,9 +322,6 @@ PlasmoidItem {
         text: (toolTip != null) ? toolTip.text : ""
     }
 
-    function resetDragSource() {
-        dragSource = null;
-    }
 
      Plasmoid.contextualActions: [
         PlasmaCore.Action {
@@ -348,7 +336,7 @@ PlasmoidItem {
         //plasmoid.setAction("menuedit", i18n("Edit Applications..."));
         rootModel.refreshed.connect(reset);
 
-        dragHelper.dropped.connect(resetDragSource);
+
 
         // Default global shortcut (macOS-like) if none set yet
         try {
