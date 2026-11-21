@@ -1,13 +1,15 @@
 #include "appmodel.h"
 
 #include <KService>
+#include <KServiceAction>
 #include <KServiceGroup>
 #include <KSycoca>
 #include <KConfig>
 #include <KConfigGroup>
+#include <KIO/ApplicationLauncherJob>
+#include <QFileInfo>
 #include <QIcon>
 #include <QUrl>
-#include <QProcess>
 #include <QSet>
 #include <algorithm>
 #include <functional>
@@ -76,11 +78,34 @@ QHash<int, QByteArray> AppsModel::roleNames() const {
 }
 
 void AppsModel::trigger(int index, const QString &actionId, const QVariant &argument) {
-    Q_UNUSED(actionId); Q_UNUSED(argument);
+    Q_UNUSED(argument);
     if (index < 0 || index >= m_apps.size()) return;
     const App &a = m_apps.at(index);
-    if (a.url.isEmpty()) return;
-    QProcess::startDetached(QStringLiteral("xdg-open"), {a.url});
+
+    KService::Ptr service;
+    if (!a.url.isEmpty()) {
+        service = KService::serviceByDesktopPath(a.url);
+    }
+    if (!service && !a.appId.isEmpty()) {
+        service = KService::serviceByStorageId(a.appId);
+    }
+    if (!service && !a.url.isEmpty() && QFileInfo::exists(a.url)) {
+        service = new KService(a.url);
+    }
+    if (!service || !service->isValid()) return;
+
+    if (!actionId.isEmpty()) {
+        for (const KServiceAction &act : service->actions()) {
+            if (act.name() == actionId) {
+                auto *job = new KIO::ApplicationLauncherJob(act);
+                job->start();
+                return;
+            }
+        }
+    }
+
+    auto *job = new KIO::ApplicationLauncherJob(service);
+    job->start();
 }
 
 AppModel::AppModel(QObject *parent) : QAbstractListModel(parent) {
@@ -227,7 +252,21 @@ void FavoritesModel::portOldFavorites(const QStringList &old) {
 void FavoritesModel::trigger(int index, const QString &actionId, const QVariant &argument) {
     Q_UNUSED(actionId); Q_UNUSED(argument);
     if (index < 0 || index >= m_favorites.size()) return;
-    QProcess::startDetached(QStringLiteral("xdg-open"), {m_favorites.at(index)});
+    QString fav = m_favorites.at(index);
+    if (fav.startsWith(QStringLiteral("applications:"))) {
+        fav = fav.mid(QStringLiteral("applications:").size());
+    }
+    KService::Ptr service = KService::serviceByStorageId(fav);
+    if (!service) {
+        service = KService::serviceByDesktopPath(fav);
+    }
+    if (!service && QFileInfo::exists(fav)) {
+        service = new KService(fav);
+    }
+    if (service && service->isValid()) {
+        auto *job = new KIO::ApplicationLauncherJob(service);
+        job->start();
+    }
 }
 
 void FavoritesModel::load() {
