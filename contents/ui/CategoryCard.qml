@@ -48,6 +48,7 @@ Rectangle {
 
             Text {
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 text: categoryCard.title
                 font.pixelSize: 12
                 font.weight: Font.DemiBold

@@ -80,6 +80,9 @@ PlasmaCore.Dialog {
 			reset();
 			isMenuOpen = false;
 		} else {
+			if (typeof rootModel !== "undefined" && rootModel && typeof rootModel.refresh === "function") {
+				rootModel.refresh();
+			}
 			if (kicker && kicker.refreshPinnedLaunchers) {
 				kicker.refreshPinnedLaunchers();
 			}

@@ -1,98 +1,55 @@
+/*
+    SPDX-FileCopyrightText: 2026 CachyOS UI contributors
+    SPDX-License-Identifier: GPL-3.0-or-later
+*/
+
+pragma ComponentBehavior: Bound
+
 import QtQuick
-import QtQuick.Layouts
-import QtQuick.Controls
-import org.kde.kirigami as Kirigami
 import CachyOS.UI
 
-RowLayout {
-    spacing: 8
+CachySearchField {
+    id: searchField
 
-    property alias textField: textField
+    property var textField: searchField
 
-    Kirigami.Icon {
-        id: searchIcon
-        Layout.preferredWidth: 16
-        Layout.preferredHeight: 16
-        Layout.alignment: Qt.AlignVCenter
-        source: "search"
-        color: CachyPalette.textMuted
-    }
+    pillStyle: true
+    implicitHeight: 36
+    font.pixelSize: 13
+    placeholderText: i18n("Search applications, files, calculations…")
 
-    TextField {
-        id: textField
-        Layout.fillHeight: true
-        Layout.fillWidth: true
-        font.pixelSize: 13
-        color: CachyPalette.text
-        placeholderText: i18n("Search applications, files, calculations…")
-        placeholderTextColor: CachyPalette.textMuted
-        background: Item {}
-        focus: true
-        onTextChanged: {
-            textField.forceActiveFocus(Qt.ShortcutFocusReason)
-            runnerModel.query = text;   
-        }
-
-        Keys.onPressed: event => {
-            if (event.key === Qt.Key_Escape) {
-                event.accepted = true;
-                if (main.searching) {
-                    clear();
-                } else {
-                    root.toggle();
-                }
-            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                event.accepted = true;
-                if (main.searching) {
-                    searchListView.triggerCurrent();
-                }
-            } else if (event.key === Qt.Key_Down) {
-                event.accepted = true;
-                if (main.searching) {
-                    searchListView.forceActiveFocus();
-                    if (searchListView.currentIndex < searchListView.count - 1) {
-                        searchListView.currentIndex++;
-                    }
-                }
-            } else if (event.key === Qt.Key_Up) {
-                event.accepted = true;
-                if (main.searching && searchListView.currentIndex > 0) {
-                    searchListView.currentIndex--;
-                }
-            }
+    onTextChanged: {
+        searchField.forceActiveFocus(Qt.ShortcutFocusReason);
+        if (typeof runnerModel !== "undefined" && runnerModel) {
+            runnerModel.query = text;
         }
     }
 
-    // Clear search button
-    Item {
-        visible: textField.text.length > 0
-        Layout.preferredWidth: 18
-        Layout.preferredHeight: 18
-        Layout.alignment: Qt.AlignVCenter
-
-        Rectangle {
-            anchors.fill: parent
-            radius: width / 2
-            color: clearHover.hovered ? CachyPalette.cardBackgroundHover : "transparent"
-
-            Kirigami.Icon {
-                anchors.centerIn: parent
-                width: 12
-                height: 12
-                source: "edit-clear-symbolic"
-                color: CachyPalette.textMuted
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Escape) {
+            event.accepted = true;
+            if (typeof main !== "undefined" && main.searching) {
+                searchField.clear();
+            } else if (typeof root !== "undefined" && root && root.toggle) {
+                root.toggle();
             }
-
-            HoverHandler {
-                id: clearHover
-                cursorShape: Qt.PointingHandCursor
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            event.accepted = true;
+            if (typeof main !== "undefined" && main.searching && typeof searchListView !== "undefined") {
+                searchListView.triggerCurrent();
             }
-
-            TapHandler {
-                onTapped: {
-                    textField.clear();
-                    textField.forceActiveFocus();
+        } else if (event.key === Qt.Key_Down) {
+            event.accepted = true;
+            if (typeof main !== "undefined" && main.searching && typeof searchListView !== "undefined") {
+                searchListView.forceActiveFocus();
+                if (searchListView.currentIndex < searchListView.count - 1) {
+                    searchListView.currentIndex++;
                 }
+            }
+        } else if (event.key === Qt.Key_Up) {
+            event.accepted = true;
+            if (typeof main !== "undefined" && main.searching && typeof searchListView !== "undefined" && searchListView.currentIndex > 0) {
+                searchListView.currentIndex--;
             }
         }
     }

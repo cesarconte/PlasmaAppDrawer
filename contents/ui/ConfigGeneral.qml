@@ -19,9 +19,10 @@
  *   51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA .          *
  ****************************************************************************/
 
-import QtQuick 2.15
-import QtQuick.Controls 2.15
+import QtQuick
+import QtQuick.Controls as QQC2
 import QtQuick.Dialogs
+import QtQuick.Layouts
 
 import org.kde.plasma.components 3.0 as PlasmaComponents
 import org.kde.plasma.core as PlasmaCore
@@ -31,6 +32,7 @@ import org.kde.kirigami 2.3 as Kirigami
 import org.kde.ksvg 1.0 as KSvg
 import org.kde.plasma.plasmoid 2.0
 import org.kde.kcmutils as KCM
+import CachyOS.UI
 
 import org.kde.iconthemes as KIconThemes
 import org.kde.kquickcontrols as KQuickControls
@@ -66,7 +68,7 @@ KCM.SimpleKCM {
     anchors.left: parent.left
     anchors.right: parent.right
 
-    Button {
+    CachyButton {
       id: iconButton
 
       Kirigami.FormData.label: i18n("Icon:")
@@ -74,12 +76,10 @@ KCM.SimpleKCM {
       implicitWidth: previewFrame.width + Kirigami.Units.smallSpacing * 2
       implicitHeight: previewFrame.height + Kirigami.Units.smallSpacing * 2
 
-      // Just to provide some visual feedback when dragging;
-      // cannot have checked without checkable enabled
       checkable: true
-      checked: dropArea.containsAcceptableDrag
+      checked: dropArea.containsAcceptableDrag || iconMenu.opened
 
-      onPressed: iconMenu.opened ? iconMenu.close() : iconMenu.open()
+      onClicked: iconMenu.opened ? iconMenu.close() : iconMenu.open()
 
       DragDrop.DropArea {
           id: dropArea
@@ -89,13 +89,10 @@ KCM.SimpleKCM {
           anchors.fill: parent
 
           onDragEnter: {
-              // Cannot use string operations (e.g. indexOf()) on "url" basic type.
               var urlString = event.mimeData.url.toString();
-
-              // This list is also hardcoded in KIconDialog.
               var extensions = [".png", ".xpm", ".svg", ".svgz"];
               containsAcceptableDrag = urlString.indexOf("file:///") === 0 && extensions.some(function (extension) {
-                  return urlString.indexOf(extension) === urlString.length - extension.length; // "endsWith"
+                  return urlString.indexOf(extension) === urlString.length - extension.length;
               });
 
               if (!containsAcceptableDrag) {
@@ -106,7 +103,6 @@ KCM.SimpleKCM {
 
           onDrop: {
               if (containsAcceptableDrag) {
-                  // Strip file:// prefix, we already verified in onDragEnter that we have only local URLs.
                   iconDialog.setCustomButtonImage(event.mimeData.url.toString().substr("file://".length));
               }
               containsAcceptableDrag = false;
@@ -140,23 +136,21 @@ KCM.SimpleKCM {
           }
       }
 
-      Menu {
+      CachyMenu {
           id: iconMenu
-
-          // Appear below the button
-          y: +parent.height
+          y: parent.height + 4
 
           onClosed: iconButton.checked = false;
 
-          MenuItem {
+          CachyMenuItem {
               text: i18nc("@item:inmenu Open icon chooser dialog", "Choose…")
-              icon.name: "document-open-folder"
-              onClicked: iconDialog.open()
+              iconName: "document-open-folder"
+              onTriggered: iconDialog.open()
           }
-          MenuItem {
+          CachyMenuItem {
               text: i18nc("@item:inmenu Reset icon to default", "Clear Icon")
-              icon.name: "edit-clear"
-              onClicked: {
+              iconName: "edit-clear"
+              onTriggered: {
                   configGeneral.cfg_icon = "start-here-kde-symbolic"
                   configGeneral.cfg_useCustomButtonImage = false
               }
@@ -164,13 +158,13 @@ KCM.SimpleKCM {
       }
     }
 
-    ComboBox {
+    CachyComboBox {
         id: launcherPosition
         Kirigami.FormData.label: i18n("Launcher Positioning:")
         model: [
-        i18n("Default"),
-        i18n("Horizontal Center"),
-        i18n("Screen Center"),
+            i18n("Default"),
+            i18n("Horizontal Center"),
+            i18n("Screen Center")
         ]
         onCurrentIndexChanged: {
           if (currentIndex == 2) {
@@ -181,15 +175,18 @@ KCM.SimpleKCM {
           }
         }
     }
-    CheckBox {
+
+    CachySwitch {
       id: floating
-      text: i18n("Floating")
+      Kirigami.FormData.label: i18n("Floating:")
+      text: i18n("Enable floating drawer")
       onCheckedChanged: {
         screenOffset.visible = checked
         panelOffset.visible = checked
       }
     }
-    Slider {
+
+    CachySlider {
       id: screenOffset
       visible: Plasmoid.configuration.floating
       Kirigami.FormData.label: i18n("Offset Screen Edge (0 is Default):")
@@ -197,11 +194,9 @@ KCM.SimpleKCM {
       value: 0
       to: 100
       stepSize: 1
-      PlasmaComponents.ToolTip {
-          text: screenOffset.value
-      }
     }
-    Slider {
+
+    CachySlider {
       id: panelOffset
       visible: Plasmoid.configuration.floating
       Kirigami.FormData.label: i18n("Offset Panel (0 is Default):")
@@ -209,9 +204,6 @@ KCM.SimpleKCM {
       value: 0
       to: 100
       stepSize: 1
-      PlasmaComponents.ToolTip {
-          text: panelOffset.value
-      }
     }
 
     Kirigami.Separator {
@@ -219,39 +211,44 @@ KCM.SimpleKCM {
       Kirigami.FormData.label: i18n("Grids and lists")
     }
 
-    ComboBox {
+    CachyComboBox {
         id: appsIconSize
         Kirigami.FormData.label: i18n("Grid icon size:")
-        model: [i18n("Small"),i18n("Medium"),i18n("Large"), i18n("Huge")]
+        model: [i18n("Small"), i18n("Medium"), i18n("Large"), i18n("Huge")]
     }
 
-    SpinBox{
+    CachySpinBox {
       id: numberColumns
-
       from: 4
       to: 8
+      stepSize: 1
       Kirigami.FormData.label: i18n("Number of columns in grid")
     }
-    SpinBox{
-      id: numberOfRows
 
+    CachySpinBox {
+      id: numberOfRows
       from: 4
       to: 8
+      stepSize: 1
       Kirigami.FormData.label: i18n("Number of rows in grid")
     }
-    CheckBox {
+
+    CachySwitch {
       id: compactListItems
       Kirigami.FormData.label: i18n("Lists:")
       text: i18n("Compact list items")
     }
-    CheckBox {
+
+    CachySwitch {
       id: showListItemDescription
       text: i18n("Show list item description")
     }
+
     Item {
         Kirigami.FormData.isSection: true
     }
-    CheckBox {
+
+    CachySwitch {
       id: useSystemFontSettings
       Kirigami.FormData.label: i18n("Use system font settings")
       text: i18n("Enabled")

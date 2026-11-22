@@ -47,35 +47,19 @@ Item {
         anchors.fill: parent
         spacing: 0
 
-        // Spotlight-style Search Bar Container
-        Rectangle {
-            id: searchBarContainer
+        // Spotlight-style Search Bar
+        SearchBar {
+            id: searchBar
             Layout.fillWidth: true
-            Layout.preferredHeight: 38
-            Layout.maximumHeight: Layout.preferredHeight
+            Layout.preferredHeight: 36
             Layout.rightMargin: fs.innerPadding
-            radius: height / 2
-            color: CachyPalette.cardBackground
-            border.color: CachyPalette.specularBorder
-            border.width: 1
-
-            SearchBar {
-                id: searchBar
-                anchors.fill: parent
-                anchors.leftMargin: 12
-                anchors.rightMargin: 12
-                Keys.forwardTo: main.searching ? [searchListView] : []
-            }
+            Keys.forwardTo: main.searching ? [searchListView] : []
         }
 
-        // Divider
-        Rectangle {
+        // Subtle structural spacing
+        Item {
             Layout.fillWidth: true
-            Layout.rightMargin: fs.innerPadding
-            Layout.topMargin: 8
-            Layout.bottomMargin: 8
-            height: 1
-            color: CachyPalette.hardDividerColor
+            Layout.preferredHeight: 8
         }
 
         // Content Area Container (App Library or Spotlight Search)

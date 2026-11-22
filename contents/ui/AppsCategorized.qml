@@ -95,49 +95,19 @@ Item {
             spacing: 8
 
             // Back button (← Biblioteca)
-            Rectangle {
-                Layout.preferredHeight: 28
-                Layout.preferredWidth: backContent.implicitWidth + 20
-                radius: height / 2
-                color: backHover.hovered ? CachyPalette.cardBackgroundHover : CachyPalette.cardBackground
-                border.width: 1
-                border.color: CachyPalette.specularBorder
-
-                RowLayout {
-                    id: backContent
-                    anchors.centerIn: parent
-                    spacing: 4
-
-                    Kirigami.Icon {
-                        Layout.preferredWidth: 14
-                        Layout.preferredHeight: 14
-                        source: "arrow-left"
-                        color: CachyPalette.text
-                    }
-
-                    Text {
-                        text: i18n("Biblioteca")
-                        font.pixelSize: 11
-                        font.weight: Font.Medium
-                        color: CachyPalette.text
-                    }
-                }
-
-                HoverHandler {
-                    id: backHover
-                    cursorShape: Qt.PointingHandCursor
-                }
-
-                TapHandler {
-                    onTapped: {
-                        appsCategorized.expandedCategoryModel = null;
-                        appsCategorized.expandedCategoryTitle = "";
-                    }
+            CachyButton {
+                pillStyle: true
+                iconName: "go-previous"
+                text: i18n("Biblioteca")
+                onClicked: {
+                    appsCategorized.expandedCategoryModel = null;
+                    appsCategorized.expandedCategoryTitle = "";
                 }
             }
 
             Text {
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 text: appsCategorized.expandedCategoryTitle
                 font.pixelSize: 15
                 font.weight: Font.Bold

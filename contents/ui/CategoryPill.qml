@@ -26,7 +26,7 @@ Item {
             return CachyPalette.cardBackground;
         }
         border.width: 1
-        border.color: pill.selected ? CachyPalette.specularBorder : CachyPalette.subtleBorder
+        border.color: pill.selected ? CachyPalette.specularBorder : CachyTheme.withAlpha(CachyPalette.specularBorder, 0.5)
 
         Behavior on color {
             ColorAnimation { duration: 120 }

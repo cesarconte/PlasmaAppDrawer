@@ -109,7 +109,7 @@ PlasmoidItem {
     property var pinnedLaunchersList: []
 
     function refreshPinnedLaunchers() {
-        executable.exec("/home/cesar/.local/bin/macos-dock-pin list", function(stdout) {
+        executable.exec("macos-dock-pin list", function(stdout) {
             var raw = stdout.trim();
             if (raw.length > 0) {
                 var items = raw.split(/[\r\n,]+/);
@@ -158,7 +158,7 @@ PlasmoidItem {
         }
         pinnedLaunchersList = newList;
 
-        executable.exec("/home/cesar/.local/bin/macos-dock-pin " + action + " '" + cleanUrl + "'", function() {
+        executable.exec("macos-dock-pin " + action + " '" + cleanUrl + "'", function() {
             refreshPinnedLaunchers();
         });
     }
@@ -173,7 +173,7 @@ PlasmoidItem {
     function showInFileManager(url) {
         if (!url) return;
         var filename = String(url).replace("applications:", "").replace(/^.*[\\\/]/, "");
-        executable.exec("bash -c 'f=$(find /usr/share/applications ~/.local/share/applications -name \"" + filename + "\" 2>/dev/null | head -n 1); if [ -n \"$f\" ]; then dolphin --select \"$f\"; fi'");
+        executable.exec("bash -c 'f=$(find /usr/share/applications -name \"" + filename + "\" 2>/dev/null | head -n 1); if [ -n \"$f\" ]; then dolphin --select \"$f\"; fi'");
     }
 
     compactRepresentation: null

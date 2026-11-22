@@ -134,6 +134,7 @@ Item {
 
                         Text {
                             Layout.fillWidth: true
+                            Layout.minimumWidth: 0
                             text: ("name" in resultDelegate.model ? resultDelegate.model.name : resultDelegate.model.display) || ""
                             font.pixelSize: isTopHit ? 13 : 12
                             font.weight: isTopHit || isSelected ? Font.DemiBold : Font.Normal
@@ -165,6 +166,7 @@ Item {
                         readonly property string desc: (resultDelegate.model.description || "").trim()
                         visible: desc.length > 0
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0
                         text: desc
                         font.pixelSize: 10
                         color: CachyPalette.textMuted

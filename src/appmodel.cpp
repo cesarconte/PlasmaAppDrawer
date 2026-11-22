@@ -151,6 +151,8 @@ void AppModel::reload() {
     for (auto &c : m_categories) delete c.model;
     m_categories.clear();
 
+    KSycoca::self()->ensureCacheValid();
+
     KServiceGroup::Ptr root = KServiceGroup::root();
     if (root && root->isValid()) {
         for (const KSycocaEntry::Ptr &e : root->entries(true, true)) {
