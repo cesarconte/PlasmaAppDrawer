@@ -19,3 +19,4 @@
   - Reinstalación confirmada por el usuario y validación en vivo exitosa («Ahora ya se abre el menú»).
   - Cierre de Fase 6 y Fase 7: redactada `docs/retrospective.md`, incorporadas 4 reglas de aprendizaje Plasma 6.8 en `AGENTS.md` y cerrado el checklist de release `v0.2`.
   - Ejecutados `BL-01` (eliminado `kpac`) y `BL-02` (retirado `build/` del seguimiento de Git y añadido a `.gitignore`). Cierre de rama en pausa (`BL-03`) tras reportar el usuario pérdida de lanzadores e incidencias al fijar iconos en `org.kde.plasma.icontasks` del panel inferior.
+  - Corregido `BL-03` en [pinscriptlogic.cpp](src/pinscriptlogic.cpp) con test TDD `QJSEngine` en [test_pin_script_logic.cpp](tests/test_pin_script_logic.cpp): reemplazado `next.join(",")` por array JS + `reloadConfig()` y autorrecuperación de entradas previamente colapsadas. Pendiente reinstalación y confirmación en vivo en `plasmashell`.

@@ -64,4 +64,5 @@ revisión independiente pasada.
 - Verifica APIs QML/KF6 en `/usr/lib/qt6/qml/**/*.qmltypes` y `/usr/include/Plasma*` antes de usarlas; no asumas nombres heredados de Plasma 5/6 anteriores.
 - En plasmoides con `PlasmaCore.Dialog` propio y representación personalizada, declara siempre `preferredRepresentation: fullRepresentation` y `activationTogglesExpanded: false`, usando `hideOnWindowDeactivate: true` + `onWindowDeactivated` (no `onActiveChanged`).
 - En scripts D-Bus de `org.kde.PlasmaShell.evaluateScript`, `panel.location` devuelve una cadena (`"top"`, `"bottom"`, `"left"`, `"right"`), no un entero.
+- En claves `StringList` de `icontasks` (`launchers`) manipuladas por `evaluateScript`, lee con `readConfig("launchers", [])`, escribe un array JS (`writeConfig("launchers", array)`, nunca `.join(",")`) y llama siempre a `reloadConfig()`.
 - Prueba siempre la apertura real en panel de `plasmashell` (además de `plasmawindowed`) antes de dar por cerrada una entrega.

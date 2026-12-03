@@ -72,6 +72,7 @@ add_executable(test_pin_script_logic
 target_link_libraries(test_pin_script_logic PRIVATE
     plasmaappdrawercore
     Qt6::Core
+    Qt6::Qml
     Qt6::Test
 )
 add_test(NAME test_pin_script_logic COMMAND test_pin_script_logic)

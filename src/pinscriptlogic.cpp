@@ -93,6 +93,29 @@ QString stripApplicationsPrefix(const QString &entry)
     return s;
 }
 
+QString readLaunchersJs()
+{
+    return QStringLiteral(
+        "  best.currentConfigGroup = [\"General\"];\n"
+        "  var rawVal = best.readConfig(\"launchers\", []);\n"
+        "  var rawChunks = [];\n"
+        "  if (typeof rawVal === \"string\") {\n"
+        "    if (rawVal.length > 0) rawChunks = rawVal.split(\",\");\n"
+        "  } else if (rawVal !== null && rawVal !== undefined && typeof rawVal.length === \"number\") {\n"
+        "    for (var idx = 0; idx < rawVal.length; ++idx) {\n"
+        "      var sub = String(rawVal[idx] || \"\").split(\",\");\n"
+        "      for (var subIdx = 0; subIdx < sub.length; ++subIdx) {\n"
+        "        rawChunks.push(sub[subIdx]);\n"
+        "      }\n"
+        "    }\n"
+        "  }\n"
+        "  var parts = [];\n"
+        "  for (var k = 0; k < rawChunks.length; ++k) {\n"
+        "    var item = String(rawChunks[k] || \"\").trim();\n"
+        "    if (item.length > 0) parts.push(item);\n"
+        "  }\n");
+}
+
 } // namespace
 
 QString normalizeLauncherId(const QString &appIdOrUrl)
@@ -156,16 +179,10 @@ QString buildReadScript(int screenId, int panelLocation)
         + QStringLiteral(
             "if (!best) {\n"
             "  print(JSON.stringify({ available: false, launchers: [] }));\n"
-            "} else {\n"
-            "  best.currentConfigGroup = [\"General\"];\n"
-            "  var raw = String(best.readConfig(\"launchers\") || \"\");\n"
-            "  var parts = raw.length > 0 ? raw.split(\",\") : [];\n"
-            "  var list = [];\n"
-            "  for (var k = 0; k < parts.length; ++k) {\n"
-            "    var item = parts[k].trim();\n"
-            "    if (item.length > 0) list.push(item);\n"
-            "  }\n"
-            "  print(JSON.stringify({ available: true, launchers: list }));\n"
+            "} else {\n")
+        + readLaunchersJs()
+        + QStringLiteral(
+            "  print(JSON.stringify({ available: true, launchers: parts }));\n"
             "}\n");
 }
 
@@ -183,27 +200,26 @@ QString buildToggleScript(const QString &appIdOrUrl, int screenId, int panelLoca
         + QStringLiteral(
             "if (!best) {\n"
             "  print(JSON.stringify({ available: false, launchers: [] }));\n"
-            "} else {\n"
-            "  best.currentConfigGroup = [\"General\"];\n"
-            "  var raw = String(best.readConfig(\"launchers\") || \"\");\n"
-            "  var parts = raw.length > 0 ? raw.split(\",\") : [];\n"
+            "} else {\n")
+        + readLaunchersJs()
+        + QStringLiteral(
             "  var targetLower = target.replace(/^applications:/i, \"\").toLowerCase();\n"
             "  var next = [];\n"
             "  var removed = false;\n"
-            "  for (var k = 0; k < parts.length; ++k) {\n"
-            "    var item = parts[k].trim();\n"
-            "    if (item.length === 0) continue;\n"
-            "    var itemLower = item.replace(/^applications:/i, \"\").toLowerCase();\n"
-            "    if (itemLower === targetLower) {\n"
+            "  for (var n = 0; n < parts.length; ++n) {\n"
+            "    var cur = parts[n];\n"
+            "    var curLower = cur.replace(/^applications:/i, \"\").toLowerCase();\n"
+            "    if (curLower === targetLower) {\n"
             "      removed = true;\n"
             "    } else {\n"
-            "      next.push(item);\n"
+            "      next.push(cur);\n"
             "    }\n"
             "  }\n"
             "  if (!removed) {\n"
             "    next.push(target);\n"
             "  }\n"
-            "  best.writeConfig(\"launchers\", next.join(\",\"));\n"
+            "  best.writeConfig(\"launchers\", next);\n"
+            "  best.reloadConfig();\n"
             "  print(JSON.stringify({ available: true, launchers: next }));\n"
             "}\n");
 }

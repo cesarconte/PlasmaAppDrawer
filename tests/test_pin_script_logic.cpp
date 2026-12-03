@@ -1,3 +1,5 @@
+#include <QJSEngine>
+#include <QJSValue>
 #include <QObject>
 #include <QTest>
 
@@ -78,6 +80,97 @@ private Q_SLOTS:
         const auto badJson = PinScriptLogic::parseScriptOutput(QStringLiteral("not-json"));
         QCOMPARE(badJson.available, false);
         QCOMPARE(PinScriptLogic::parseScriptOutput(QString()).available, false);
+    }
+
+    void generatedScriptsUseArrayWriteReloadAndSelfHealInJsEngine()
+    {
+        const QString readScript = PinScriptLogic::buildReadScript(0, 4);
+        const QString toggleScript = PinScriptLogic::buildToggleScript(QStringLiteral("firefox.desktop"), 0, 4);
+
+        QVERIFY(readScript.contains(QStringLiteral("readConfig(\"launchers\", [])")));
+        QVERIFY(toggleScript.contains(QStringLiteral("readConfig(\"launchers\", [])")));
+        QVERIFY(toggleScript.contains(QStringLiteral("best.writeConfig(\"launchers\", next)")));
+        QVERIFY(!toggleScript.contains(QStringLiteral("next.join(\",\")")));
+        QVERIFY(toggleScript.contains(QStringLiteral("best.reloadConfig()")));
+
+        QJSEngine engine;
+        QJSValue evalHarness = engine.evaluate(QStringLiteral(
+            "var __harness = {"
+            "  initial: ['preferred://filemanager', 'applications:proton-mail.desktop'],"
+            "  written: null,"
+            "  writtenIsArray: false,"
+            "  reloaded: 0,"
+            "  logs: []"
+            "};"
+            "function print(msg) { __harness.logs.push(String(msg)); }"
+            "function panels() {"
+            "  return [{"
+            "    screen: 0,"
+            "    location: 'bottom',"
+            "    widgets: function() {"
+            "      return [{"
+            "        type: 'org.kde.plasma.icontasks',"
+            "        currentConfigGroup: [],"
+            "        readConfig: function(key, defVal) {"
+            "          return (key === 'launchers') ? __harness.initial : defVal;"
+            "        },"
+            "        writeConfig: function(key, val) {"
+            "          if (key === 'launchers') {"
+            "            __harness.writtenIsArray = Array.isArray(val);"
+            "            __harness.written = Array.isArray(val) ? val.slice() : val;"
+            "            __harness.initial = val;"
+            "          }"
+            "        },"
+            "        reloadConfig: function() { __harness.reloaded += 1; }"
+            "      }];"
+            "    }"
+            "  }];"
+            "}"
+            "true;"));
+        QVERIFY2(!evalHarness.isError(), qPrintable(evalHarness.toString()));
+
+        // 1) Pin Firefox on normal array
+        QVERIFY(!engine.evaluate(toggleScript).isError());
+        QCOMPARE(engine.evaluate(QStringLiteral("__harness.writtenIsArray")).toBool(), true);
+        QCOMPARE(engine.evaluate(QStringLiteral("__harness.reloaded")).toInt(), 1);
+        QCOMPARE(engine.evaluate(QStringLiteral("__harness.written.length")).toInt(), 3);
+        QCOMPARE(engine.evaluate(QStringLiteral("__harness.written[2]")).toString(),
+                 QStringLiteral("applications:firefox.desktop"));
+
+        // 2) Self-heal collapsed comma-joined entry while pinning Firefox
+        QVERIFY(!engine.evaluate(QStringLiteral(
+            "__harness.initial = [\"applications:proton-mail.desktop,applications:mpv.desktop\"];"
+            "__harness.reloaded = 0;"
+            "__harness.logs = [];"
+        )).isError());
+        QVERIFY(!engine.evaluate(toggleScript).isError());
+        QCOMPARE(engine.evaluate(QStringLiteral("__harness.writtenIsArray")).toBool(), true);
+        QCOMPARE(engine.evaluate(QStringLiteral("__harness.reloaded")).toInt(), 1);
+        QCOMPARE(engine.evaluate(QStringLiteral("__harness.written.length")).toInt(), 3);
+        QCOMPARE(engine.evaluate(QStringLiteral("__harness.written[0]")).toString(),
+                 QStringLiteral("applications:proton-mail.desktop"));
+        QCOMPARE(engine.evaluate(QStringLiteral("__harness.written[1]")).toString(),
+                 QStringLiteral("applications:mpv.desktop"));
+        QCOMPARE(engine.evaluate(QStringLiteral("__harness.written[2]")).toString(),
+                 QStringLiteral("applications:firefox.desktop"));
+
+        // 3) Read self-healed launchers & unpin one while preserving preferred:// entries
+        QVERIFY(!engine.evaluate(QStringLiteral(
+            "__harness.initial = [\"preferred://filemanager\", \"preferred://browser\", \"applications:firefox.desktop\"];"
+            "__harness.logs = [];"
+        )).isError());
+        QVERIFY(!engine.evaluate(readScript).isError());
+        const auto readState = PinScriptLogic::parseScriptOutput(
+            engine.evaluate(QStringLiteral("__harness.logs.join('')")).toString());
+        QCOMPARE(readState.available, true);
+        QCOMPARE(readState.launchers.size(), 3);
+
+        QVERIFY(!engine.evaluate(toggleScript).isError());
+        QCOMPARE(engine.evaluate(QStringLiteral("__harness.written.length")).toInt(), 2);
+        QCOMPARE(engine.evaluate(QStringLiteral("__harness.written[0]")).toString(),
+                 QStringLiteral("preferred://filemanager"));
+        QCOMPARE(engine.evaluate(QStringLiteral("__harness.written[1]")).toString(),
+                 QStringLiteral("preferred://browser"));
     }
 };
 
