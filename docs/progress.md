@@ -22,3 +22,4 @@
   - Corregido `BL-03` en [pinscriptlogic.cpp](src/pinscriptlogic.cpp) con test TDD `QJSEngine` en [test_pin_script_logic.cpp](tests/test_pin_script_logic.cpp): reemplazado `next.join(",")` por array JS + `reloadConfig()` y autorrecuperación de entradas previamente colapsadas. Validado en vivo por el usuario (`BL-03` cerrado).
   - Aplicados 8 ajustes de diseño y contraste en QML (`MenuRepresentation`, `MainView`, `AppsCategorized`, `CategoryCard`, `AppGridViewDelegate`, `CompactRepresentation`, `SearchList`) con contrato TDD en [test_qml_contracts.cpp](tests/test_qml_contracts.cpp). Pendiente reinstalación final de esta mejora visual.
   - Creada la guía permanente de uso del buscador KRunner en [guia-buscador.md](docs/guia-buscador.md) con todos los complementos activos y atajos del cajón.
+  - Cierre de rama: fusionada `feat/plasma6-native-adaptation` en `master` mediante fast-forward y eliminada la rama de trabajo local.
