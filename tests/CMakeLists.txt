@@ -65,3 +65,28 @@ target_link_libraries(test_system_actions PRIVATE
     KF6::Service
 )
 add_test(NAME test_system_actions COMMAND test_system_actions)
+
+add_executable(test_pin_script_logic
+    test_pin_script_logic.cpp
+)
+target_link_libraries(test_pin_script_logic PRIVATE
+    plasmaappdrawercore
+    Qt6::Core
+    Qt6::Test
+)
+add_test(NAME test_pin_script_logic COMMAND test_pin_script_logic)
+
+add_executable(test_panel_pin_controller
+    test_panel_pin_controller.cpp
+    ../src/panelpincontroller.h
+    ../src/panelpincontroller.cpp
+)
+target_include_directories(test_panel_pin_controller PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(test_panel_pin_controller PRIVATE
+    plasmaappdrawercore
+    Qt6::Core
+    Qt6::DBus
+    Qt6::Qml
+    Qt6::Test
+)
+add_test(NAME test_panel_pin_controller COMMAND test_panel_pin_controller)
