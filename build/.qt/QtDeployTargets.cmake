@@ -1,5 +1,0 @@
-set(__QT_DEPLOY_TARGETS "plasmaappdrawermodels;plasmaappdrawermodelsplugin")
-set(__QT_DEPLOY_TARGET_plasmaappdrawermodels_FILE /home/cesar/Proyectos/PlasmaAppDrawer/build/bin/libplasmaappdrawermodels.so)
-set(__QT_DEPLOY_TARGET_plasmaappdrawermodels_TYPE SHARED_LIBRARY)
-set(__QT_DEPLOY_TARGET_plasmaappdrawermodelsplugin_FILE /home/cesar/Proyectos/PlasmaAppDrawer/build/org/cesar/plasmaappdrawer/plasmaappdrawermodelsplugin.so)
-set(__QT_DEPLOY_TARGET_plasmaappdrawermodelsplugin_TYPE MODULE_LIBRARY)
