@@ -7,8 +7,8 @@
 - **Fase 3 · Plan (`docs/plan.md`)**: Aprobada (2026-12-03).
 - **Fase 4 · Implementación (`T-01`–`T-08`)**: **Completada**.
 - **Fase 5 · Verificación y revisión (`T-09`)**: **Aprobada** (2026-12-03, commit `6765a37`).
-- **Fase 6 · Entrega y operación (`T-10`)**: En curso (instalación y rollback verificados por el usuario; corregido fallo en vivo donde el clic/Meta abría el popup compacto por defecto de Plasma en lugar de `MenuRepresentation`, pendiente reinstalación y confirmación en vivo para cerrar Fase 6).
-- **Fase 7 · Retrospectiva (`T-10`)**: Pendiente tras verificar la corrección en vivo en Plasma.
+- **Fase 6 · Entrega y operación (`T-10`)**: **Completada** (instalación en `/usr`, ensayo de rollback sin residuos, corrección `47ca5be` de apertura en panel y confirmación en vivo del usuario en `plasmashell 6.8.3`).
+- **Fase 7 · Retrospectiva (`T-10`)**: **Completada** (2026-12-03: creada [retrospective.md](retrospective.md), actualizadas lecciones en [AGENTS.md](../AGENTS.md) y cerrado checklist en [runbook.md](runbook.md)).
 
 ## Registro de sesiones
 - **2026-12-03**:
@@ -16,3 +16,5 @@
   - Compilado `build-dev` en `RelWithDebInfo` (`9/9` tests en `0.39 s`) y verificado target `uninstall`.
   - Creados `docs/runbook.md` y `scripts/install-and-verify-rollback.sh` para ejecutar instalación, ensayo de rollback y reinstalación limpia con contraseña interactiva de `sudo`.
   - Corregido el comportamiento de apertura en panel (`preferredRepresentation: fullRepresentation`, `activationTogglesExpanded: false`, posicionamiento previo al mostrado y antirrebote Wayland en [main.qml](contents/ui/main.qml), [CompactRepresentation.qml](contents/ui/CompactRepresentation.qml) y [MenuRepresentation.qml](contents/ui/MenuRepresentation.qml)) con nuevo test TDD [test_qml_contracts.cpp](tests/test_qml_contracts.cpp) (`10/10` tests en verde, `./scripts/check.sh --strict` en verde y smoke test limpio en `plasmawindowed`).
+  - Reinstalación confirmada por el usuario y validación en vivo exitosa («Ahora ya se abre el menú»).
+  - Cierre de Fase 6 y Fase 7: redactada `docs/retrospective.md`, incorporadas 4 reglas de aprendizaje Plasma 6.8 en `AGENTS.md` y cerrado el checklist de release `v0.2`.

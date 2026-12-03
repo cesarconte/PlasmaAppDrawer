@@ -54,8 +54,8 @@ ls -la /usr/lib/qt6/qml/org/cesar/plasmaappdrawer /usr/share/plasma/plasmoids/Pl
 ```
 
 ## 7. Checklist de release (`v0.2`)
-- [x] Suite completa (`ctest` 9/9) y checks estáticos (`./scripts/check.sh --strict`) en verde.
+- [x] Suite completa (`ctest` 10/10, incluido `test_qml_contracts`) y checks estáticos (`./scripts/check.sh --strict`) en verde.
 - [x] Cobertura de ramas `>= 80 %` en los 3 módulos de dominio (`gcov -b`).
 - [x] Revisión independiente (`81bda791`) superada y hallazgos corregidos (`6765a37`).
 - [x] Versión `0.2` alineada en `CMakeLists.txt` y `metadata.json`.
-- [ ] Ejecución interactiva de `sudo ./scripts/install-and-verify-rollback.sh` y validación final en `plasmashell`.
+- [x] Ejecución interactiva de `sudo ./scripts/install-and-verify-rollback.sh`, reinstalación con `47ca5be` y validación en vivo en `plasmashell` confirmada por el usuario.

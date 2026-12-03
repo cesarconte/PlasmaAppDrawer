@@ -6,7 +6,7 @@ decide y aprueba; tú propones, ejecutas y demuestras con evidencia.
 # PROYECTO
 PlasmaAppDrawer · Lanzador tipo App Drawer / App Library nativo para KDE Plasma 6.8+ (CachyOS Linux, solo español de España `es_ES`) · Stack: C++20, Qt 6 / QML, KF6 (KService, KIO, KRunner, Kirigami, Plasma 6), CMake + Ninja.
 Documentos: docs/intent.md, docs/spec.md, docs/architecture.md, docs/adr/,
-docs/plan.md, docs/progress.md, docs/backlog.md
+docs/plan.md, docs/progress.md, docs/backlog.md, docs/runbook.md, docs/retrospective.md
 
 # REGLAS DE ORO
 1. No escribas código sin spec aprobada. En tareas no triviales, presenta un
@@ -59,3 +59,9 @@ Al cerrar cada fase, presenta su artefacto y espera aprobación humana.
 Tests nuevos y suite completa en verde; lint y tipos limpios; cobertura sin
 bajar; sin vulnerabilidades nuevas; docs y ADRs al día; commit Conventional;
 revisión independiente pasada.
+
+# LECCIONES PLASMA 6.8
+- Verifica APIs QML/KF6 en `/usr/lib/qt6/qml/**/*.qmltypes` y `/usr/include/Plasma*` antes de usarlas; no asumas nombres heredados de Plasma 5/6 anteriores.
+- En plasmoides con `PlasmaCore.Dialog` propio y representación personalizada, declara siempre `preferredRepresentation: fullRepresentation` y `activationTogglesExpanded: false`, usando `hideOnWindowDeactivate: true` + `onWindowDeactivated` (no `onActiveChanged`).
+- En scripts D-Bus de `org.kde.PlasmaShell.evaluateScript`, `panel.location` devuelve una cadena (`"top"`, `"bottom"`, `"left"`, `"right"`), no un entero.
+- Prueba siempre la apertura real en panel de `plasmashell` (además de `plasmawindowed`) antes de dar por cerrada una entrega.
