@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [master, "feat/*"]
+  pull_request:
+    branches: [master]
+
+jobs:
+  build-test-lint:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build and KDE Frameworks 6 dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            cmake ninja clang extra-cmake-modules git grep \
+            qt6-base qt6-declarative qt6-5compat \
+            kconfig kcoreaddons ki18n kio kservice krunner kirigami
+
+      - name: Configure and build with tests
+        run: |
+          cmake -B build-dev -G Ninja -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=ON
+          cmake --build build-dev
+
+      - name: Run unit tests
+        run: ctest --test-dir build-dev --output-on-failure
+
+      - name: Run static checks (strict on migrated branches)
+        run: ./scripts/check.sh --strict

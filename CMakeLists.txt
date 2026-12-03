@@ -4,6 +4,7 @@ project(PlasmaAppDrawerModels VERSION 0.2 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(ECM 6.0.0 REQUIRED NO_MODULE)
 set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
@@ -41,5 +42,11 @@ install(FILES ${CMAKE_BINARY_DIR}/org/cesar/plasmaappdrawer/qmldir DESTINATION $
 install(FILES ${CMAKE_BINARY_DIR}/org/cesar/plasmaappdrawer/plasmaappdrawermodelsplugin.qmltypes DESTINATION ${KDE_INSTALL_QMLDIR}/org/cesar/plasmaappdrawer OPTIONAL)
 install(DIRECTORY contents/ DESTINATION ${KDE_INSTALL_DATADIR}/plasma/plasmoids/PlasmaAppDrawer/contents)
 install(FILES metadata.json DESTINATION ${KDE_INSTALL_DATADIR}/plasma/plasmoids/PlasmaAppDrawer)
+
+include(CTest)
+if(BUILD_TESTING)
+    find_package(Qt6 6.6 REQUIRED COMPONENTS Test)
+    add_subdirectory(tests)
+endif()
 
 feature_summary(WHAT ALL FATAL_ON_MISSING_REQUIRED_PACKAGES)

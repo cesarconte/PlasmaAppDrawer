@@ -1,0 +1,10 @@
+build-dev/
+build-cov/
+*.gcno
+*.gcda
+*.gcov
+.cache/
+compile_commands.json
+*~
+*.swp
+.DS_Store
