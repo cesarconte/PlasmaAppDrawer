@@ -1,73 +1,113 @@
-/*****************************************************************************
- *   Copyright (C) 2013-2014 by Eike Hein <hein@kde.org>                     *
- *   Copyright (C) 2021 by Prateek SU <pankajsunal123@gmail.com>             *
- *   Copyright (C) 2022 by Friedrich Schriewer <friedrich.schriewer@gmx.net> *
- *                                                                           *
- *   This program is free software; you can redistribute it and/or modify    *
- *   it under the terms of the GNU General Public License as published by    *
- *   the Free Software Foundation; either version 2 of the License, or       *
- *   (at your option) any later version.                                     *
- *                                                                           *
- *   This program is distributed in the hope that it will be useful,         *
- *   but WITHOUT ANY WARRANTY; without even the implied warranty of          *
- *   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the           *
- *   GNU General Public License for more details.                            *
- *                                                                           *
- *   You should have received a copy of the GNU General Public License       *
- *   along with this program; if not, write to the                           *
- *   Free Software Foundation, Inc.,                                         *
- *   51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA .          *
- ****************************************************************************/
+/*
+    SPDX-FileCopyrightText: 2013-2014 Eike Hein <hein@kde.org>
+    SPDX-FileCopyrightText: 2021 Prateek SU <pankajsunal123@gmail.com>
+    SPDX-FileCopyrightText: 2022 Friedrich Schriewer <friedrich.schriewer@gmx.net>
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
 
-import QtQuick 2.15
-import QtQuick.Layouts 1.15
+pragma ComponentBehavior: Bound
 
-import org.kde.plasma.plasmoid 2.0
-import org.kde.plasma.core as PlasmaCore
+import QtQuick
+import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.components 3.0 as PlasmaComponents
+import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.plasmoid
 
 Item {
-    id: root
+    id: compactRoot
 
-    // Hide the compact representation on panels: the drawer is opened via
-    // the dock launcher / global shortcut instead (macOS-like).
-    visible: false
-    width: 0
-    height: 0
+    property var launcher: null
 
-    property QtObject dashWindow: null
-    readonly property bool useCustomButtonImage: (Plasmoid.configuration.useCustomButtonImage && Plasmoid.configuration.customButtonImage.length != 0)
+    readonly property bool inPanel: Plasmoid.formFactor === PlasmaCore.Types.Horizontal
+        || Plasmoid.formFactor === PlasmaCore.Types.Vertical
+    readonly property bool useCustomButtonImage: Plasmoid.configuration.useCustomButtonImage
+        && String(Plasmoid.configuration.customButtonImage).length > 0
+    readonly property bool drawerOpen: Boolean(launcher && launcher.drawerOpen)
 
-    Kirigami.Icon {
-        id: buttonIcon
+    visible: true
+    Layout.minimumWidth: Kirigami.Units.iconSizes.small
+    Layout.minimumHeight: Kirigami.Units.iconSizes.small
+    Layout.preferredWidth: (inPanel && Plasmoid.formFactor === PlasmaCore.Types.Horizontal)
+        ? compactRoot.height
+        : Kirigami.Units.iconSizes.large
+    Layout.preferredHeight: (inPanel && Plasmoid.formFactor === PlasmaCore.Types.Vertical)
+        ? compactRoot.width
+        : Kirigami.Units.iconSizes.large
 
-        width: Plasmoid.configuration.activationIndicator ? parent.width * 0.65 : parent.width
-        height: Plasmoid.configuration.activationIndicator ? parent.height * 0.65 : parent.height
-        anchors.centerIn: parent
-
-        source: useCustomButtonImage ? Plasmoid.configuration.customButtonImage : (Plasmoid.configuration.icon || "launchpad")
-
-        active: mouseArea.containsMouse
-
-        smooth: true
-
-    }
-
-    MouseArea
-    {
-        id: mouseArea
-
-        anchors.fill: parent
-
-        hoverEnabled: true
-
-        onClicked: {
-            // Drawer is toggled via main.qml (activated signal)
+    activeFocusOnTab: true
+    Accessible.role: Accessible.Button
+    Accessible.name: "App Drawer"
+    Accessible.description: "Abrir o cerrar el cajón de aplicaciones"
+    Accessible.onPressAction: {
+        if (compactRoot.launcher) {
+            compactRoot.launcher.toggleDrawer();
         }
     }
 
-    // Drawer dialog is managed by main.qml so it works even when this rep is hidden.
+    Rectangle {
+        anchors.fill: parent
+        radius: Kirigami.Units.cornerRadius
+        color: {
+            if (compactRoot.drawerOpen) {
+                return Qt.alpha(Kirigami.Theme.highlightColor, 0.22);
+            }
+            if (hoverHandler.hovered || compactRoot.activeFocus) {
+                return Kirigami.Theme.hoverColor;
+            }
+            return "transparent";
+        }
+        border.width: compactRoot.activeFocus ? 1 : 0
+        border.color: Kirigami.Theme.focusColor
 
+        Behavior on color {
+            ColorAnimation { duration: Kirigami.Units.shortDuration }
+        }
+    }
 
+    Kirigami.Icon {
+        id: buttonIcon
+        anchors.centerIn: parent
+        width: Math.min(parent.width, parent.height)
+        height: width
+        source: compactRoot.useCustomButtonImage
+            ? Plasmoid.configuration.customButtonImage
+            : (Plasmoid.configuration.icon || "applications-all-symbolic")
+        active: hoverHandler.hovered || compactRoot.drawerOpen
+        smooth: true
+    }
+
+    HoverHandler {
+        id: hoverHandler
+        cursorShape: Qt.PointingHandCursor
+    }
+
+    TapHandler {
+        acceptedButtons: Qt.LeftButton
+        onTapped: {
+            if (compactRoot.launcher) {
+                compactRoot.launcher.toggleDrawer();
+            }
+        }
+    }
+
+    PlasmaComponents.ToolTip {
+        visible: hoverHandler.hovered
+        text: "App Drawer"
+    }
+
+    Keys.onReturnPressed: event => {
+        event.accepted = true;
+        if (compactRoot.launcher) {
+            compactRoot.launcher.toggleDrawer();
+        }
+    }
+
+    Keys.onSpacePressed: event => {
+        event.accepted = true;
+        if (compactRoot.launcher) {
+            compactRoot.launcher.toggleDrawer();
+        }
+    }
 }

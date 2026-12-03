@@ -107,9 +107,9 @@ Como usuario, quiero lanzar aplicaciones con un clic, ver qué apps están abier
 - **Given** una aplicación visible en tarjeta, vista expandida o resultado de búsqueda
   **When** el usuario la activa (clic izquierdo o `Enter`/`Espacio`)
   **Then** se inicia mediante lanzamiento nativo de aplicación (`KIO::ApplicationLauncherJob`), se cierra el Drawer y el foco pasa a la aplicación lanzada.
-- **Given** una aplicación en ejecución en el modelo de tareas de Plasma
+- **Given** una aplicación en ejecución en el modelo de tareas de Plasma (`TaskManager.AbstractTasksModel`)
   **When** se muestra su icono en tarjeta, vista expandida o resultado de búsqueda
-  **Then** muestra un indicador discreto de aplicación activa bajo el icono; además, si `SmartLauncherCount > 0` muestra un badge numérico con el recuento, y si `SmartLauncherCount == 0` y `IsDemandingAttention == true` muestra el badge `!` (precedencia estricta: contador numérico antes que `!`).
+  **Then** muestra un indicador discreto de aplicación activa bajo el icono; además, si `IsDemandingAttention == true` muestra el badge `!`, y en caso contrario si `ChildCount > 1` muestra el badge numérico con el total de ventanas agrupadas (precedencia estricta: `!` de atención antes que contador de ventanas).
 - **Given** un cambio en las aplicaciones instaladas
   **When** la caché de servicios del sistema notifica cambio (`KSycoca::databaseChanged`)
   **Then** el catálogo de categorías y aplicaciones se recarga automáticamente sin reiniciar `plasmashell`.
