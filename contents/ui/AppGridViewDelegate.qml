@@ -79,8 +79,12 @@ Item {
         anchors.fill: parent
         anchors.margins: 4
         radius: Kirigami.Units.cornerRadius
-        color: gridDelegate.isSelected ? Kirigami.Theme.hoverColor : "transparent"
-        border.width: gridDelegate.isSelected ? 1 : 0
+        color: gridDelegate.isSelected
+            ? Qt.alpha(Kirigami.Theme.highlightColor, 0.22)
+            : "transparent"
+        border.width: (gridDelegate.gridView && gridDelegate.gridView.activeFocus && gridDelegate.gridView.currentIndex === gridDelegate.index)
+            ? 1
+            : 0
         border.color: (gridDelegate.gridView && gridDelegate.gridView.activeFocus && gridDelegate.gridView.currentIndex === gridDelegate.index)
             ? Kirigami.Theme.focusColor
             : gridDelegate.frameBorderColor
@@ -92,9 +96,9 @@ Item {
 
     Kirigami.Icon {
         id: appicon
-        anchors.top: parent.top
+        anchors.top: cardBg.top
         anchors.topMargin: 10
-        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.horizontalCenter: cardBg.horizontalCenter
         width: gridDelegate.iconSize
         height: width
         source: gridDelegate.decoration
@@ -112,8 +116,8 @@ Item {
         height: 4
         radius: 2
         anchors.top: appicon.bottom
-        anchors.topMargin: 2
-        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.topMargin: 3
+        anchors.horizontalCenter: cardBg.horizontalCenter
         color: Kirigami.Theme.highlightColor
     }
 
@@ -148,17 +152,20 @@ Item {
         font.weight: gridDelegate.isSelected ? Font.DemiBold : Font.Normal
         anchors {
             top: appicon.bottom
-            left: parent.left
-            right: parent.right
-            topMargin: 8
-            leftMargin: 4
-            rightMargin: 4
+            topMargin: 10
+            left: cardBg.left
+            leftMargin: 6
+            right: cardBg.right
+            rightMargin: 6
+            bottom: cardBg.bottom
+            bottomMargin: 6
         }
         textFormat: Text.PlainText
-        elide: Text.ElideMiddle
+        elide: Text.ElideRight
         horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignTop
         maximumLineCount: 2
-        wrapMode: Text.Wrap
+        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
     }
 
     MouseArea {

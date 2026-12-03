@@ -147,7 +147,7 @@ Item {
                 if (isSelected) {
                     return isTopHit
                         ? Qt.alpha(Kirigami.Theme.highlightColor, 0.24)
-                        : Kirigami.Theme.hoverColor;
+                        : Qt.alpha(Kirigami.Theme.highlightColor, 0.18);
                 }
                 return isTopHit ? Kirigami.Theme.alternateBackgroundColor : "transparent";
             }

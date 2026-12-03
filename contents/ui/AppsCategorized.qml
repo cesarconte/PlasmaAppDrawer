@@ -17,6 +17,7 @@ Item {
     property var launcher: null
     property var appCatalogModel: null
     property var searchBarRef: null
+    property int configuredColumns: 5
     property int cellSizeWidth: 96
     property int cellSizeHeight: 96
     property int iconSize: 64
@@ -220,9 +221,12 @@ Item {
                 id: overviewFlow
                 width: overviewScroll.availableWidth > 0 ? overviewScroll.availableWidth : overviewScroll.width
                 spacing: 12
-                padding: 8
+                topPadding: 2
+                bottomPadding: 8
+                leftPadding: 0
+                rightPadding: 0
 
-                readonly property real cardWidth: Math.max(160, Math.floor((width - 28) / 2))
+                readonly property real cardWidth: Math.max(160, Math.floor((width - spacing) / 2))
 
                 Repeater {
                     id: cardsRepeater
@@ -262,16 +266,16 @@ Item {
     ColumnLayout {
         id: expandedView
         anchors.fill: parent
-        anchors.margins: 6
         visible: appsCategorized.isExpanded
-        spacing: 8
+        spacing: Kirigami.Units.mediumSpacing
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: Kirigami.Units.mediumSpacing
 
             PlasmaComponents.Button {
                 id: backButton
+                Layout.alignment: Qt.AlignVCenter
                 icon.name: "go-previous"
                 text: "Biblioteca"
                 Accessible.name: "Volver a la biblioteca de categorías"
@@ -282,6 +286,7 @@ Item {
             PlasmaComponents.Label {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
+                Layout.alignment: Qt.AlignVCenter
                 text: appsCategorized.expandedCategoryTitle
                 font.pixelSize: 15
                 font.weight: Font.Bold
@@ -289,12 +294,14 @@ Item {
             }
 
             PlasmaComponents.Label {
+                Layout.alignment: Qt.AlignVCenter
                 readonly property int appCount: appsCategorized.expandedCategoryModel
                     ? appsCategorized.expandedCategoryModel.rowCount()
                     : 0
                 text: appCount + (appCount === 1 ? " aplicación" : " aplicaciones")
-                font.pixelSize: 11
-                color: Kirigami.Theme.disabledTextColor
+                font.pixelSize: 12
+                color: Kirigami.Theme.textColor
+                opacity: 0.72
             }
         }
 
@@ -302,55 +309,70 @@ Item {
             Layout.fillWidth: true
         }
 
-        GridView {
-            id: expandedGrid
+        PlasmaComponents.ScrollView {
+            id: expandedScroll
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
-            focus: true
-            activeFocusOnTab: appsCategorized.isExpanded
-            keyNavigationEnabled: true
-            cellWidth: appsCategorized.cellSizeWidth
-            cellHeight: appsCategorized.cellSizeHeight
-            model: appsCategorized.expandedCategoryModel
+            QQC2.ScrollBar.horizontal.policy: QQC2.ScrollBar.AlwaysOff
+            QQC2.ScrollBar.vertical.policy: QQC2.ScrollBar.AsNeeded
 
-            property bool movedWithKeyboard: false
-            property bool movedWithWheel: false
+            GridView {
+                id: expandedGrid
+                clip: true
+                focus: true
+                activeFocusOnTab: appsCategorized.isExpanded
+                keyNavigationEnabled: true
+                readonly property int gridAvailWidth: Math.max(
+                    appsCategorized.cellSizeWidth,
+                    Math.floor(expandedScroll.availableWidth > 0 ? expandedScroll.availableWidth : expandedScroll.width)
+                )
+                readonly property int effectiveCols: Math.max(1, Math.min(
+                    appsCategorized.configuredColumns,
+                    Math.floor(gridAvailWidth / Math.max(96, appsCategorized.cellSizeWidth))
+                ))
+                cellWidth: Math.floor(gridAvailWidth / effectiveCols)
+                cellHeight: appsCategorized.cellSizeHeight
+                model: appsCategorized.expandedCategoryModel
 
-            delegate: AppGridViewDelegate {
-                launcher: appsCategorized.launcher
-                triggerModel: expandedGrid.model
-                gridView: expandedGrid
-                cellSizeWidth: appsCategorized.cellSizeWidth
-                cellSizeHeight: appsCategorized.cellSizeHeight
-                iconSize: appsCategorized.iconSize
-                onCloseRequested: appsCategorized.closeRequested()
-            }
+                property bool movedWithKeyboard: false
+                property bool movedWithWheel: false
 
-            Keys.onReturnPressed: event => {
-                event.accepted = true;
-                if (currentItem && typeof currentItem.trigger === "function") {
-                    currentItem.trigger();
+                delegate: AppGridViewDelegate {
+                    launcher: appsCategorized.launcher
+                    triggerModel: expandedGrid.model
+                    gridView: expandedGrid
+                    cellSizeWidth: expandedGrid.cellWidth
+                    cellSizeHeight: appsCategorized.cellSizeHeight
+                    iconSize: appsCategorized.iconSize
+                    onCloseRequested: appsCategorized.closeRequested()
                 }
-            }
-            Keys.onEnterPressed: event => {
-                event.accepted = true;
-                if (currentItem && typeof currentItem.trigger === "function") {
-                    currentItem.trigger();
-                }
-            }
-            Keys.onSpacePressed: event => {
-                event.accepted = true;
-                if (currentItem && typeof currentItem.trigger === "function") {
-                    currentItem.trigger();
-                }
-            }
-            Keys.onPressed: event => {
-                movedWithKeyboard = true;
-                if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
+
+                Keys.onReturnPressed: event => {
                     event.accepted = true;
-                    if (currentItem && typeof currentItem.openContextMenuFromKeyboard === "function") {
-                        currentItem.openContextMenuFromKeyboard();
+                    if (currentItem && typeof currentItem.trigger === "function") {
+                        currentItem.trigger();
+                    }
+                }
+                Keys.onEnterPressed: event => {
+                    event.accepted = true;
+                    if (currentItem && typeof currentItem.trigger === "function") {
+                        currentItem.trigger();
+                    }
+                }
+                Keys.onSpacePressed: event => {
+                    event.accepted = true;
+                    if (currentItem && typeof currentItem.trigger === "function") {
+                        currentItem.trigger();
+                    }
+                }
+                Keys.onPressed: event => {
+                    movedWithKeyboard = true;
+                    if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
+                        event.accepted = true;
+                        if (currentItem && typeof currentItem.openContextMenuFromKeyboard === "function") {
+                            currentItem.openContextMenuFromKeyboard();
+                        }
                     }
                 }
             }

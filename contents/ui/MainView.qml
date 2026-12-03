@@ -16,6 +16,7 @@ Item {
     property var launcher: null
     property var appCatalogModel: null
     property var searchRunnerModel: null
+    property int configuredColumns: 5
     property int cellSizeWidth: 96
     property int cellSizeHeight: 96
     property int iconSize: 64
@@ -55,7 +56,7 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: Kirigami.Units.smallSpacing
+        spacing: Kirigami.Units.mediumSpacing
 
         SearchBar {
             id: searchBar
@@ -80,6 +81,7 @@ Item {
                 visible: !main.searching
                 launcher: main.launcher
                 appCatalogModel: main.appCatalogModel
+                configuredColumns: main.configuredColumns
                 cellSizeWidth: main.cellSizeWidth
                 cellSizeHeight: main.cellSizeHeight
                 iconSize: main.iconSize

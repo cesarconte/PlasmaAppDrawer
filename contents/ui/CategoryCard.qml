@@ -73,7 +73,7 @@ Rectangle {
     }
 
     implicitWidth: 176
-    implicitHeight: 200
+    implicitHeight: 204
     radius: Kirigami.Units.cornerRadius * 2
     color: Kirigami.Theme.alternateBackgroundColor
     border.width: 1
@@ -81,8 +81,8 @@ Rectangle {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 10
-        spacing: 6
+        anchors.margins: 12
+        spacing: 8
 
         RowLayout {
             Layout.fillWidth: true
@@ -111,14 +111,18 @@ Rectangle {
             Layout.fillHeight: true
             columns: 2
             rows: 2
-            rowSpacing: 4
-            columnSpacing: 4
+            rowSpacing: 6
+            columnSpacing: 6
+            uniformCellWidths: true
+            uniformCellHeights: true
 
             Loader {
                 id: slot0Loader
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                sourceComponent: (categoryCard.totalCount > 0) ? appSlotComponent : null
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: 1
+                sourceComponent: (categoryCard.totalCount > 0) ? appSlotComponent : emptySlotComponent
                 property int slotIndex: 0
             }
 
@@ -126,7 +130,9 @@ Rectangle {
                 id: slot1Loader
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                sourceComponent: (categoryCard.totalCount > 1) ? appSlotComponent : null
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: 1
+                sourceComponent: (categoryCard.totalCount > 1) ? appSlotComponent : emptySlotComponent
                 property int slotIndex: 1
             }
 
@@ -134,7 +140,9 @@ Rectangle {
                 id: slot2Loader
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                sourceComponent: (categoryCard.totalCount > 2) ? appSlotComponent : null
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: 1
+                sourceComponent: (categoryCard.totalCount > 2) ? appSlotComponent : emptySlotComponent
                 property int slotIndex: 2
             }
 
@@ -142,9 +150,11 @@ Rectangle {
                 id: slot3Loader
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: 1
                 sourceComponent: {
                     if (categoryCard.totalCount <= 0) {
-                        return null;
+                        return emptySlotComponent;
                     }
                     if (categoryCard.totalCount <= 4) {
                         return appSlotComponent;
@@ -154,6 +164,11 @@ Rectangle {
                 property int slotIndex: 3
             }
         }
+    }
+
+    Component {
+        id: emptySlotComponent
+        Item {}
     }
 
     Component {
@@ -210,8 +225,10 @@ Rectangle {
             }
 
             radius: Kirigami.Units.cornerRadius
-            color: (slotHover.hovered || slotFocused) ? Kirigami.Theme.hoverColor : "transparent"
-            border.width: (slotHover.hovered || slotFocused) ? 1 : 0
+            color: (slotHover.hovered || slotFocused)
+                ? Qt.alpha(Kirigami.Theme.highlightColor, 0.22)
+                : "transparent"
+            border.width: slotFocused ? 1 : 0
             border.color: slotFocused ? Kirigami.Theme.focusColor : categoryCard.frameBorderColor
 
             Behavior on color {
@@ -219,9 +236,9 @@ Rectangle {
             }
 
             ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 2
-                spacing: 2
+                anchors.centerIn: parent
+                width: parent.width - 8
+                spacing: 4
 
                 Item {
                     Layout.alignment: Qt.AlignHCenter
@@ -335,9 +352,9 @@ Rectangle {
 
             radius: Kirigami.Units.cornerRadius
             color: (folderHover.hovered || slotFocused)
-                ? Kirigami.Theme.hoverColor
-                : Kirigami.Theme.backgroundColor
-            border.width: 1
+                ? Qt.alpha(Kirigami.Theme.highlightColor, 0.22)
+                : "transparent"
+            border.width: slotFocused ? 1 : 0
             border.color: slotFocused ? Kirigami.Theme.focusColor : categoryCard.frameBorderColor
 
             Behavior on color {
@@ -345,32 +362,42 @@ Rectangle {
             }
 
             ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 4
-                spacing: 2
+                anchors.centerIn: parent
+                width: parent.width - 8
+                spacing: 4
 
-                GridLayout {
+                Rectangle {
                     Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: 32
-                    Layout.preferredHeight: 32
-                    columns: 2
-                    rows: 2
-                    rowSpacing: 2
-                    columnSpacing: 2
+                    Layout.preferredWidth: 36
+                    Layout.preferredHeight: 36
+                    radius: Kirigami.Units.cornerRadius
+                    color: Kirigami.Theme.backgroundColor
+                    border.width: 1
+                    border.color: categoryCard.frameBorderColor
 
-                    Repeater {
-                        model: Math.min(4, Math.max(0, categoryCard.totalCount - 3))
+                    GridLayout {
+                        anchors.centerIn: parent
+                        width: 28
+                        height: 28
+                        columns: 2
+                        rows: 2
+                        rowSpacing: 2
+                        columnSpacing: 2
 
-                        Kirigami.Icon {
-                            required property int index
-                            Layout.preferredWidth: 14
-                            Layout.preferredHeight: 14
-                            source: {
-                                var realIdx = index + 3;
-                                if (categoryCard.categoryModel && realIdx < categoryCard.totalCount) {
-                                    return categoryCard.categoryModel.data(categoryCard.categoryModel.index(realIdx, 0), Qt.DecorationRole) || "";
+                        Repeater {
+                            model: Math.min(4, Math.max(0, categoryCard.totalCount - 3))
+
+                            Kirigami.Icon {
+                                required property int index
+                                Layout.preferredWidth: 13
+                                Layout.preferredHeight: 13
+                                source: {
+                                    var realIdx = index + 3;
+                                    if (categoryCard.categoryModel && realIdx < categoryCard.totalCount) {
+                                        return categoryCard.categoryModel.data(categoryCard.categoryModel.index(realIdx, 0), Qt.DecorationRole) || "";
+                                    }
+                                    return "";
                                 }
-                                return "";
                             }
                         }
                     }
@@ -380,10 +407,11 @@ Rectangle {
                     Layout.fillWidth: true
                     text: "+" + String(categoryCard.totalCount - 3)
                     font.pixelSize: 10
-                    font.weight: Font.DemiBold
+                    font.weight: (folderHover.hovered || slotFocused) ? Font.DemiBold : Font.Medium
                     color: Kirigami.Theme.highlightColor
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
+                    maximumLineCount: 1
                 }
             }
 

@@ -48,8 +48,8 @@ PlasmaCore.Dialog {
         (highlightMargins ? (highlightMargins.top + highlightMargins.bottom) : 0),
         (highlightMargins ? (highlightMargins.left + highlightMargins.right) : 0)
     )
-    readonly property int cellSizeHeight: iconSize + (Kirigami.Units.gridUnit * 2) + marginPad
-    readonly property int cellSizeWidth: cellSizeHeight
+    readonly property int cellSizeHeight: iconSize + Math.round(Kirigami.Units.gridUnit * 3.5) + 8
+    readonly property int cellSizeWidth: Math.max(iconSize + Math.round(Kirigami.Units.gridUnit * 2.8), 108)
 
     readonly property rect availGlobalRect: {
         var screen = (launcher && launcher.screenGeometry && launcher.screenGeometry.width > 0 && launcher.screenGeometry.height > 0)
@@ -163,8 +163,8 @@ PlasmaCore.Dialog {
         readonly property int maxAvailWidth: Math.max(360, Math.floor(root.availGlobalRect.width - Kirigami.Units.gridUnit * 2))
         readonly property int maxAvailHeight: Math.max(400, Math.floor(root.availGlobalRect.height - Kirigami.Units.gridUnit * 2))
 
-        width: Math.min(maxAvailWidth, Math.max(500, (root.cellSizeWidth * root.columns) + innerPadding * 2))
-        height: Math.min(maxAvailHeight, Math.max(540, 88 + (root.cellSizeHeight * root.rows) + innerPadding * 2))
+        width: Math.min(maxAvailWidth, Math.max(520, (root.cellSizeWidth * root.columns) + innerPadding * 2 + 16))
+        height: Math.min(maxAvailHeight, Math.max(560, 96 + (root.cellSizeHeight * root.rows) + innerPadding * 2))
 
         function showContextMenu(target, xPos, yPos, actionList, cb) {
             contextMenuLayer.show(target, xPos, yPos, actionList, cb);
@@ -185,6 +185,7 @@ PlasmaCore.Dialog {
                 launcher: root.launcher
                 appCatalogModel: root.appCatalogModel
                 searchRunnerModel: root.searchRunnerModel
+                configuredColumns: root.columns
                 cellSizeWidth: root.cellSizeWidth
                 cellSizeHeight: root.cellSizeHeight
                 iconSize: root.iconSize
@@ -383,7 +384,7 @@ PlasmaCore.Dialog {
                         && rowData.actionArgument && rowData.actionArgument.isPinned)
                     readonly property bool isActive: contextMenuLayer.activeIndex === rowIndex || rowMouse.containsMouse
 
-                    color: isActive && rowEnabled ? Kirigami.Theme.hoverColor : "transparent"
+                    color: isActive && rowEnabled ? Qt.alpha(Kirigami.Theme.highlightColor, 0.22) : "transparent"
 
                     Accessible.role: Accessible.MenuItem
                     Accessible.name: rowData.text || ""

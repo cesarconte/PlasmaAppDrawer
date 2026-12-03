@@ -55,7 +55,7 @@ Item {
                 return Qt.alpha(Kirigami.Theme.highlightColor, 0.22);
             }
             if (hoverHandler.hovered || compactRoot.activeFocus) {
-                return Kirigami.Theme.hoverColor;
+                return Qt.alpha(Kirigami.Theme.highlightColor, 0.16);
             }
             return "transparent";
         }
