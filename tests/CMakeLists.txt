@@ -108,3 +108,15 @@ target_link_libraries(test_runners_model PRIVATE
     KF6::Service
 )
 add_test(NAME test_runners_model COMMAND test_runners_model)
+
+add_executable(test_qml_contracts
+    test_qml_contracts.cpp
+)
+target_compile_definitions(test_qml_contracts PRIVATE
+    PLASMAAPPDRAWER_UI_DIR="${CMAKE_SOURCE_DIR}/contents/ui"
+)
+target_link_libraries(test_qml_contracts PRIVATE
+    Qt6::Core
+    Qt6::Test
+)
+add_test(NAME test_qml_contracts COMMAND test_qml_contracts)

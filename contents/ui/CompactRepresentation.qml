@@ -11,7 +11,6 @@ import QtQuick
 import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
-import org.kde.plasma.components 3.0 as PlasmaComponents
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 
@@ -29,6 +28,8 @@ Item {
     visible: true
     Layout.minimumWidth: Kirigami.Units.iconSizes.small
     Layout.minimumHeight: Kirigami.Units.iconSizes.small
+    Layout.fillHeight: inPanel && Plasmoid.formFactor === PlasmaCore.Types.Horizontal
+    Layout.fillWidth: inPanel && Plasmoid.formFactor === PlasmaCore.Types.Vertical
     Layout.preferredWidth: (inPanel && Plasmoid.formFactor === PlasmaCore.Types.Horizontal)
         ? compactRoot.height
         : Kirigami.Units.iconSizes.large
@@ -42,7 +43,7 @@ Item {
     Accessible.description: "Abrir o cerrar el cajón de aplicaciones"
     Accessible.onPressAction: {
         if (compactRoot.launcher) {
-            compactRoot.launcher.toggleDrawer();
+            compactRoot.launcher.toggleDrawer(false);
         }
     }
 
@@ -87,27 +88,22 @@ Item {
         acceptedButtons: Qt.LeftButton
         onTapped: {
             if (compactRoot.launcher) {
-                compactRoot.launcher.toggleDrawer();
+                compactRoot.launcher.toggleDrawer(true);
             }
         }
-    }
-
-    PlasmaComponents.ToolTip {
-        visible: hoverHandler.hovered
-        text: "App Drawer"
     }
 
     Keys.onReturnPressed: event => {
         event.accepted = true;
         if (compactRoot.launcher) {
-            compactRoot.launcher.toggleDrawer();
+            compactRoot.launcher.toggleDrawer(false);
         }
     }
 
     Keys.onSpacePressed: event => {
         event.accepted = true;
         if (compactRoot.launcher) {
-            compactRoot.launcher.toggleDrawer();
+            compactRoot.launcher.toggleDrawer(false);
         }
     }
 }

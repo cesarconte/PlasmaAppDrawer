@@ -52,8 +52,10 @@ PlasmaCore.Dialog {
     readonly property int cellSizeWidth: cellSizeHeight
 
     readonly property rect availGlobalRect: {
-        var screen = launcher ? launcher.screenGeometry : Qt.rect(0, 0, 1920, 1080);
-        var avail = (launcher && launcher.availableScreenRect)
+        var screen = (launcher && launcher.screenGeometry && launcher.screenGeometry.width > 0 && launcher.screenGeometry.height > 0)
+            ? launcher.screenGeometry
+            : Qt.rect(0, 0, 1920, 1080);
+        var avail = (launcher && launcher.availableScreenRect && launcher.availableScreenRect.width > 0 && launcher.availableScreenRect.height > 0)
             ? launcher.availableScreenRect
             : Qt.rect(0, 0, screen.width, screen.height);
         return Qt.rect(screen.x + avail.x, screen.y + avail.y, avail.width, avail.height);
@@ -72,11 +74,13 @@ PlasmaCore.Dialog {
         main.reset();
     }
 
-    function updatePosition() {
-        if (!visible) {
+    function updatePosition(force) {
+        if (!visible && !force) {
             return;
         }
-        var pos = popupPosition(width, height);
+        const winW = width > 0 ? width : fs.width;
+        const winH = height > 0 ? height : fs.height;
+        var pos = popupPosition(winW, winH);
         x = pos.x;
         y = pos.y;
     }
@@ -129,9 +133,9 @@ PlasmaCore.Dialog {
         return Qt.point(Math.round(px), Math.round(py));
     }
 
-    onActiveChanged: {
-        if (!active) {
-            visible = false;
+    onWindowDeactivated: {
+        if (launcher && launcher.noteDrawerDeactivated) {
+            launcher.noteDrawerDeactivated();
         }
     }
 
@@ -139,7 +143,7 @@ PlasmaCore.Dialog {
         if (!visible) {
             reset();
         } else {
-            updatePosition();
+            updatePosition(false);
             requestActivate();
             main.focusSearch();
             if (launcher && launcher.openRequestTimestampMs > 0) {
@@ -148,8 +152,8 @@ PlasmaCore.Dialog {
         }
     }
 
-    onWidthChanged: updatePosition()
-    onHeightChanged: updatePosition()
+    onWidthChanged: updatePosition(false)
+    onHeightChanged: updatePosition(false)
 
     FocusScope {
         id: fs

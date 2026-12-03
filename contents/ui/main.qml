@@ -21,6 +21,7 @@ PlasmoidItem {
 
     property var dashWindow: null
     property double openRequestTimestampMs: 0
+    property double lastDeactivatedHideMs: 0
     property int tasksRevision: 0
     readonly property bool drawerOpen: Boolean(dashWindow && dashWindow.visible)
     readonly property bool panelPinAvailable: pinController.available
@@ -37,6 +38,8 @@ PlasmoidItem {
 
     compactRepresentation: null
     fullRepresentation: compactRepComponent
+    preferredRepresentation: fullRepresentation
+    activationTogglesExpanded: false
 
     Plasmoid.icon: Plasmoid.configuration.useCustomButtonImage
         ? Plasmoid.configuration.customButtonImage
@@ -44,6 +47,8 @@ PlasmoidItem {
     Plasmoid.status: drawerOpen
         ? PlasmaCore.Types.RequiresAttentionStatus
         : PlasmaCore.Types.PassiveStatus
+    toolTipMainText: "App Drawer"
+    toolTipSubText: "Abrir o cerrar el cajón de aplicaciones"
 
     function currentScreenId() {
         if (Plasmoid.containment && Plasmoid.containment.screen !== undefined) {
@@ -59,13 +64,21 @@ PlasmoidItem {
         return -1;
     }
 
-    function toggleDrawer() {
+    function noteDrawerDeactivated() {
+        lastDeactivatedHideMs = Date.now();
+    }
+
+    function toggleDrawer(fromPointerClick) {
         if (!dashWindow) {
             return;
         }
         if (!dashWindow.visible) {
+            if (Boolean(fromPointerClick) && (Date.now() - lastDeactivatedHideMs) < 350) {
+                return;
+            }
             openRequestTimestampMs = Date.now();
             pinController.refreshForContext(currentScreenId(), currentPanelLocation());
+            dashWindow.updatePosition(true);
             dashWindow.visible = true;
         } else {
             dashWindow.visible = false;
@@ -228,7 +241,7 @@ PlasmoidItem {
     Connections {
         target: Plasmoid
         function onActivated() {
-            kicker.toggleDrawer();
+            kicker.toggleDrawer(false);
         }
     }
 
