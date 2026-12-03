@@ -18,14 +18,18 @@ private Q_SLOTS:
                  QStringLiteral("applications:org.kde.kate.desktop"));
         QCOMPARE(PinScriptLogic::normalizeLauncherId(QStringLiteral("file:///home/user/.local/share/applications/app_1-2.desktop")),
                  QStringLiteral("applications:app_1-2.desktop"));
+        QCOMPARE(PinScriptLogic::normalizeLauncherId(QStringLiteral("My App+.desktop")),
+                 QStringLiteral("applications:My App+.desktop"));
+        QCOMPARE(PinScriptLogic::normalizeLauncherId(QStringLiteral("/home/u/.local/share/applications/wine/My App.desktop")),
+                 QStringLiteral("applications:My App.desktop"));
 
         // Malicious or invalid inputs
         QCOMPARE(PinScriptLogic::normalizeLauncherId(QString()), QString());
         QCOMPARE(PinScriptLogic::normalizeLauncherId(QStringLiteral("   ")), QString());
+        QCOMPARE(PinScriptLogic::normalizeLauncherId(QStringLiteral("foo,bar.desktop")), QString());
         QCOMPARE(PinScriptLogic::normalizeLauncherId(QStringLiteral("foo';alert(1);//.desktop")), QString());
         QCOMPARE(PinScriptLogic::normalizeLauncherId(QStringLiteral("foo\".desktop")), QString());
         QCOMPARE(PinScriptLogic::normalizeLauncherId(QStringLiteral("foo\nbar.desktop")), QString());
-        QCOMPARE(PinScriptLogic::normalizeLauncherId(QStringLiteral("app with spaces.desktop")), QString());
         QCOMPARE(PinScriptLogic::normalizeLauncherId(QStringLiteral("https://example.com")), QString());
     }
 

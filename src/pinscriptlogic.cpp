@@ -16,10 +16,11 @@ bool hasForbiddenCharacters(const QString &value)
 {
     for (const QChar ch : value) {
         const ushort code = ch.unicode();
-        if (code <= 0x20 || code == 0x7f) {
+        if (code < 0x20 || code == 0x7f) {
             return true;
         }
         switch (ch.toLatin1()) {
+        case ',':
         case '\'':
         case '"':
         case '`':
@@ -124,7 +125,7 @@ QString normalizeLauncherId(const QString &appIdOrUrl)
         candidate += QStringLiteral(".desktop");
     }
 
-    static const QRegularExpression validIdRegex(QStringLiteral("^[A-Za-z0-9._-]+$"));
+    static const QRegularExpression validIdRegex(QStringLiteral("^[A-Za-z0-9._ +-]+$"));
     if (!validIdRegex.match(candidate).hasMatch()) {
         return {};
     }

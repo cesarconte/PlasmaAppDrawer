@@ -125,7 +125,6 @@ QVariant AppsModel::data(const QModelIndex &index, int role) const
     switch (role) {
     case Qt::DisplayRole:
     case NameRole:
-    case TitleRole:
         return app.name;
     case DescriptionRole:
         return app.description;
@@ -160,7 +159,6 @@ QHash<int, QByteArray> AppsModel::roleNames() const
         {CategoryRole, "category"},
         {HasActionListRole, "hasActionList"},
         {ActionListRole, "actionList"},
-        {TitleRole, "title"},
     };
 }
 

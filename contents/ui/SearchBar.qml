@@ -63,7 +63,7 @@ PlasmaExtras.SearchField {
                     queryDebounce.stop();
                     searchRunnerModel.query = searchField.text;
                 }
-                searchListRef.triggerCurrent();
+                searchListRef.requestTriggerCurrent();
             }
         } else if (event.key === Qt.Key_Down) {
             event.accepted = true;

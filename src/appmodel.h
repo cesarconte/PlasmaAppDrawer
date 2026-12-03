@@ -28,7 +28,6 @@ public:
         HasActionListRole = Qt::UserRole + 8,
         ActionListRole = Qt::UserRole + 9,
         UrlRole = Qt::UserRole + 10,
-        TitleRole = Qt::UserRole + 13,
     };
     Q_ENUM(Roles)
 

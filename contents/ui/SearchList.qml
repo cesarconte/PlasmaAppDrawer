@@ -24,10 +24,16 @@ Item {
     property alias count: resultsView.count
     property alias currentIndex: resultsView.currentIndex
     property bool queryFinished: false
+    property bool pendingEnterTrigger: false
     readonly property color frameBorderColor: Kirigami.ColorUtils.linearInterpolation(
         Kirigami.Theme.backgroundColor,
         Kirigami.Theme.textColor,
         Kirigami.Theme.frameContrast
+    )
+    readonly property color secondaryTextColor: Kirigami.ColorUtils.linearInterpolation(
+        Kirigami.Theme.textColor,
+        Kirigami.Theme.backgroundColor,
+        0.28
     )
 
     signal closeRequested()
@@ -39,13 +45,22 @@ Item {
         }
     }
 
+    function requestTriggerCurrent() {
+        if (searchList.queryFinished && resultsView.model && resultsView.count > 0) {
+            pendingEnterTrigger = false;
+            triggerCurrent();
+        } else if (!searchList.queryFinished) {
+            pendingEnterTrigger = true;
+        }
+    }
+
     function triggerCurrent() {
-        var activeModel = resultsView.model ? resultsView.model : searchRunnerModel;
-        if (activeModel && activeModel.rowCount() > 0) {
-            const targetIdx = resultsView.model ? Math.max(0, resultsView.currentIndex) : 0;
-            if (activeModel.trigger && activeModel.trigger(targetIdx, "", null)) {
-                searchList.closeRequested();
-            }
+        if (!searchList.queryFinished || !resultsView.model || resultsView.count <= 0) {
+            return;
+        }
+        const targetIdx = Math.max(0, resultsView.currentIndex);
+        if (resultsView.model.trigger && resultsView.model.trigger(targetIdx, "", null)) {
+            searchList.closeRequested();
         }
     }
 
@@ -240,7 +255,7 @@ Item {
                                 anchors.centerIn: parent
                                 text: parent.catName
                                 font.pixelSize: 9
-                                color: Kirigami.Theme.disabledTextColor
+                                color: searchList.secondaryTextColor
                             }
                         }
                     }
@@ -254,7 +269,7 @@ Item {
                         Layout.minimumWidth: 0
                         text: desc
                         font.pixelSize: 10
-                        color: Kirigami.Theme.disabledTextColor
+                        color: searchList.secondaryTextColor
                         elide: Text.ElideRight
                         maximumLineCount: 1
                     }
@@ -353,19 +368,26 @@ Item {
 
         function onQueryChanged() {
             searchList.queryFinished = false;
+            searchList.pendingEnterTrigger = false;
             resultsView.model = null;
             resultsView.currentIndex = 0;
         }
 
         function onQueryFinished() {
             searchList.queryFinished = true;
-            var t0 = Date.now();
+            const t0 = Date.now();
             resultsView.model = searchList.searchRunnerModel;
             if (resultsView.currentIndex < 0 && resultsView.count > 0) {
                 resultsView.currentIndex = 0;
             }
             if (searchList.launcher && searchList.launcher.logPerfMetric) {
                 searchList.launcher.logPerfMetric("search_render", Date.now() - t0);
+            }
+            if (searchList.pendingEnterTrigger) {
+                searchList.pendingEnterTrigger = false;
+                if (resultsView.count > 0) {
+                    searchList.triggerCurrent();
+                }
             }
         }
 

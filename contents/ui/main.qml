@@ -21,6 +21,7 @@ PlasmoidItem {
 
     property var dashWindow: null
     property double openRequestTimestampMs: 0
+    property int tasksRevision: 0
     readonly property bool drawerOpen: Boolean(dashWindow && dashWindow.visible)
     readonly property bool panelPinAvailable: pinController.available
     readonly property bool canEditApplications: SystemActions.canEditApplications
@@ -77,22 +78,24 @@ PlasmoidItem {
         }
     }
 
+    function _cleanTaskId(raw) {
+        return raw ? String(raw).replace("applications:", "").replace(/^.*[\\\/]/, "").replace(/\.desktop$/i, "").toLowerCase() : "";
+    }
+
     function isAppRunning(appId, url) {
-        if (!runningTasksModel) {
+        if (!runningTasksModel || tasksRevision < 0) {
             return false;
         }
-        const t1 = appId ? String(appId).replace(/\.desktop$/i, "").toLowerCase() : "";
-        const t2 = url ? String(url).replace(/^.*[\\\/]/, "").replace(/\.desktop$/i, "").toLowerCase() : "";
+        const t1 = _cleanTaskId(appId);
+        const t2 = _cleanTaskId(url);
         for (let i = 0; i < runningTasksModel.count; ++i) {
             const mIdx = runningTasksModel.makeModelIndex(i);
-            const taskAppId = String(runningTasksModel.data(mIdx, TaskManager.AbstractTasksModel.AppId) || "")
-                .replace(/\.desktop$/i, "").toLowerCase();
-            const taskUrl = String(runningTasksModel.data(mIdx, TaskManager.AbstractTasksModel.LauncherUrlWithoutIcon) || "")
-                .toLowerCase();
-            if (t1.length > 0 && (taskAppId === t1 || taskUrl.indexOf(t1) !== -1)) {
+            const taskAppId = _cleanTaskId(runningTasksModel.data(mIdx, TaskManager.AbstractTasksModel.AppId));
+            const taskUrlId = _cleanTaskId(runningTasksModel.data(mIdx, TaskManager.AbstractTasksModel.LauncherUrlWithoutIcon));
+            if (t1.length > 0 && (taskAppId === t1 || taskUrlId === t1)) {
                 return true;
             }
-            if (t2.length > 0 && (taskAppId === t2 || taskUrl.indexOf(t2) !== -1)) {
+            if (t2.length > 0 && (taskAppId === t2 || taskUrlId === t2)) {
                 return true;
             }
         }
@@ -100,16 +103,17 @@ PlasmoidItem {
     }
 
     function getAppBadge(appId, url) {
-        if (!runningTasksModel) {
+        if (!runningTasksModel || tasksRevision < 0) {
             return "";
         }
-        const t1 = appId ? String(appId).replace(/\.desktop$/i, "").toLowerCase() : "";
-        const t2 = url ? String(url).replace(/^.*[\\\/]/, "").replace(/\.desktop$/i, "").toLowerCase() : "";
+        const t1 = _cleanTaskId(appId);
+        const t2 = _cleanTaskId(url);
         for (let i = 0; i < runningTasksModel.count; ++i) {
             const mIdx = runningTasksModel.makeModelIndex(i);
-            const taskAppId = String(runningTasksModel.data(mIdx, TaskManager.AbstractTasksModel.AppId) || "")
-                .replace(/\.desktop$/i, "").toLowerCase();
-            const matches = (t1.length > 0 && taskAppId === t1) || (t2.length > 0 && taskAppId === t2);
+            const taskAppId = _cleanTaskId(runningTasksModel.data(mIdx, TaskManager.AbstractTasksModel.AppId));
+            const taskUrlId = _cleanTaskId(runningTasksModel.data(mIdx, TaskManager.AbstractTasksModel.LauncherUrlWithoutIcon));
+            const matches = (t1.length > 0 && (taskAppId === t1 || taskUrlId === t1))
+                || (t2.length > 0 && (taskAppId === t2 || taskUrlId === t2));
             if (matches) {
                 const demandsAtt = Boolean(runningTasksModel.data(mIdx, TaskManager.AbstractTasksModel.IsDemandingAttention));
                 if (demandsAtt) {
@@ -167,6 +171,14 @@ PlasmoidItem {
         filterByScreen: false
     }
 
+    Connections {
+        target: runningTasksModel
+        function onDataChanged() { kicker.tasksRevision++; }
+        function onRowsInserted() { kicker.tasksRevision++; }
+        function onRowsRemoved() { kicker.tasksRevision++; }
+        function onModelReset() { kicker.tasksRevision++; }
+    }
+
     AppModel {
         id: rootModel
     }
@@ -186,18 +198,6 @@ PlasmoidItem {
         prefix: "hover"
     }
 
-    KSvg.FrameSvgItem {
-        id: panelSvg
-        visible: false
-        imagePath: "widgets/panel-background"
-    }
-
-    KSvg.FrameSvgItem {
-        id: dialogSvg
-        visible: false
-        imagePath: "dialogs/background"
-    }
-
     Component {
         id: compactRepComponent
         CompactRepresentation {
@@ -212,8 +212,6 @@ PlasmoidItem {
             appCatalogModel: rootModel
             searchRunnerModel: runnerModel
             highlightMargins: highlightItemSvg.margins
-            panelMargins: panelSvg.margins
-            dialogMargins: dialogSvg.margins
         }
     }
 

@@ -90,3 +90,21 @@ target_link_libraries(test_panel_pin_controller PRIVATE
     Qt6::Test
 )
 add_test(NAME test_panel_pin_controller COMMAND test_panel_pin_controller)
+
+add_executable(test_runners_model
+    test_runners_model.cpp
+    ../src/runnersmodel.h
+    ../src/runnersmodel.cpp
+)
+target_include_directories(test_runners_model PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(test_runners_model PRIVATE
+    plasmaappdrawercore
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Qml
+    Qt6::Test
+    KF6::KIOGui
+    KF6::Runner
+    KF6::Service
+)
+add_test(NAME test_runners_model COMMAND test_runners_model)

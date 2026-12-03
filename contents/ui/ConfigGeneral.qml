@@ -70,7 +70,7 @@ KCM.SimpleKCM {
 
                 onDrop: event => {
                     if (containsAcceptableDrag) {
-                        iconDialog.setCustomButtonImage(event.mimeData.url.toString().substring("file://".length));
+                        iconDialog.setCustomButtonImage(decodeURIComponent(event.mimeData.url.toString().substring("file://".length)));
                     }
                     containsAcceptableDrag = false;
                 }

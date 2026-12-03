@@ -25,8 +25,6 @@ PlasmaCore.Dialog {
     property var appCatalogModel: null
     property var searchRunnerModel: null
     property var highlightMargins: ({ top: 0, bottom: 0, left: 0, right: 0 })
-    property var panelMargins: ({ top: 0, bottom: 0, left: 0, right: 0 })
-    property var dialogMargins: ({ top: 0, bottom: 0, left: 0, right: 0 })
 
     hideOnWindowDeactivate: true
     location: (Plasmoid.configuration.floating || Plasmoid.configuration.launcherPosition === 2)
@@ -170,10 +168,7 @@ PlasmaCore.Dialog {
 
         Item {
             id: mainItem
-            x: -(root.dialogMargins ? root.dialogMargins.left : 0)
-            y: -(root.dialogMargins ? root.dialogMargins.top : 0)
-            width: parent.width + (root.dialogMargins ? (root.dialogMargins.left + root.dialogMargins.right) : 0)
-            height: parent.height + (root.dialogMargins ? (root.dialogMargins.top + root.dialogMargins.bottom) : 0)
+            anchors.fill: parent
 
             function showContextMenu(target, xPos, yPos, actionList, cb) {
                 fs.showContextMenu(target, xPos, yPos, actionList, cb);
@@ -203,6 +198,7 @@ PlasmaCore.Dialog {
             property var actions: []
             property var callback: null
             property int activeIndex: -1
+            property Item previousFocusItem: null
 
             function _moveSelection(step) {
                 if (!actions || actions.length === 0) {
@@ -223,40 +219,41 @@ PlasmaCore.Dialog {
                 if (activeIndex < 0 || activeIndex >= actions.length) {
                     return;
                 }
-                var item = actions[activeIndex];
+                const item = actions[activeIndex];
                 if (!item || item.type === "separator") {
                     return;
                 }
-                var cb = callback;
-                var aId = item.actionId;
-                var aArg = item.actionArgument;
-                hide();
+                const cb = callback;
+                const aId = item.actionId;
+                const aArg = item.actionArgument;
+                hide(false);
                 if (cb) {
                     cb(aId, aArg);
                 }
             }
 
             function show(target, xPos, yPos, actionList, cb) {
+                previousFocusItem = root.activeFocusItem;
                 actions = actionList || [];
                 callback = cb || null;
                 activeIndex = -1;
 
-                var relX = (xPos !== undefined && xPos !== null) ? Number(xPos) : (target ? target.width / 2 : 0);
-                var relY = (yPos !== undefined && yPos !== null) ? Number(yPos) : (target ? target.height : 0);
-                var pt = target ? target.mapToItem(contextMenuLayer, relX, relY) : Qt.point(relX, relY);
+                const relX = (xPos !== undefined && xPos !== null) ? Number(xPos) : (target ? target.width / 2 : 0);
+                const relY = (yPos !== undefined && yPos !== null) ? Number(yPos) : (target ? target.height : 0);
+                const pt = target ? target.mapToItem(contextMenuLayer, relX, relY) : Qt.point(relX, relY);
 
-                var menuW = 248;
-                var estimatedH = 14;
+                const menuW = 248;
+                let estimatedH = 14;
                 for (let i = 0; i < actions.length; i++) {
                     estimatedH += (actions[i].type === "separator" ? 9 : 32);
                 }
 
-                var posX = pt.x + 2;
+                let posX = pt.x + 2;
                 if (posX + menuW > contextMenuLayer.width - 12) {
                     posX = Math.max(12, pt.x - menuW - 2);
                 }
 
-                var posY = pt.y + 4;
+                let posY = pt.y + 4;
                 if (posY + estimatedH > contextMenuLayer.height - 12) {
                     posY = Math.max(12, pt.y - estimatedH - 4);
                 }
@@ -268,14 +265,26 @@ PlasmaCore.Dialog {
                 _moveSelection(1);
             }
 
-            function hide() {
+            function hide(notifyDismiss) {
                 if (!contextMenuLayer.visible) {
                     return;
                 }
+                const shouldNotify = (notifyDismiss === undefined) ? true : Boolean(notifyDismiss);
+                const cb = callback;
+                const prev = previousFocusItem;
                 contextMenuLayer.visible = false;
                 actions = [];
                 callback = null;
+                previousFocusItem = null;
                 activeIndex = -1;
+                if (shouldNotify && cb) {
+                    cb(null, null);
+                }
+                if (prev && prev.visible) {
+                    prev.forceActiveFocus();
+                } else if (root.visible) {
+                    main.focusSearch();
+                }
             }
 
             Keys.onDownPressed: event => {
@@ -407,10 +416,10 @@ PlasmaCore.Dialog {
                         cursorShape: Qt.PointingHandCursor
                         onEntered: contextMenuLayer.activeIndex = menuRow.rowIndex
                         onClicked: {
-                            var cb = contextMenuLayer.callback;
-                            var aId = menuRow.rowData.actionId;
-                            var aArg = menuRow.rowData.actionArgument;
-                            contextMenuLayer.hide();
+                            const cb = contextMenuLayer.callback;
+                            const aId = menuRow.rowData.actionId;
+                            const aArg = menuRow.rowData.actionArgument;
+                            contextMenuLayer.hide(false);
                             if (cb) {
                                 cb(aId, aArg);
                             }

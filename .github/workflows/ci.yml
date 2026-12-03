@@ -20,7 +20,7 @@ jobs:
           pacman -Syu --noconfirm --needed \
             cmake ninja clang extra-cmake-modules git grep \
             qt6-base qt6-declarative qt6-5compat \
-            kconfig kcoreaddons ki18n kio kservice krunner kirigami
+            kconfig kcoreaddons kio kservice krunner kirigami
 
       - name: Configure and build with tests
         run: |

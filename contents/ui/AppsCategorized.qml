@@ -40,12 +40,13 @@ Item {
     }
 
     function refreshCategories() {
-        var model = appsCategorized.appCatalogModel;
+        const model = appsCategorized.appCatalogModel;
         if (!model || model.rowCount() === 0) {
             categoriesList = [];
+            reset();
             return;
         }
-        var list = [];
+        const list = [];
         for (let i = 0; i < model.rowCount(); i++) {
             const name = model.data(model.index(i, 0), Qt.DisplayRole);
             if (!name || String(name).trim() === "") {
@@ -66,6 +67,35 @@ Item {
         if (focusedCardIndex >= categoriesList.length) {
             focusedCardIndex = Math.max(0, categoriesList.length - 1);
         }
+        focusedSlotIndex = Math.min(focusedSlotIndex, _maxSlotForCard(focusedCardIndex));
+
+        if (expandedCategoryTitle.length > 0) {
+            let foundModel = null;
+            for (let j = 0; j < categoriesList.length; j++) {
+                if (categoriesList[j].name === expandedCategoryTitle) {
+                    foundModel = model.modelForRow(categoriesList[j].modelIndex);
+                    break;
+                }
+            }
+            if (foundModel) {
+                expandedCategoryModel = foundModel;
+            } else {
+                reset();
+            }
+        }
+    }
+
+    function _maxSlotForCard(cardIdx) {
+        if (!appsCategorized.appCatalogModel || cardIdx < 0 || cardIdx >= categoriesList.length) {
+            return 0;
+        }
+        const entry = categoriesList[cardIdx];
+        const sub = appsCategorized.appCatalogModel.modelForRow(entry.modelIndex);
+        const total = sub ? sub.rowCount() : 0;
+        if (total >= 5) {
+            return 3;
+        }
+        return Math.max(0, total - 1);
     }
 
     function reset() {
@@ -91,29 +121,32 @@ Item {
 
         if (dx !== 0) {
             const nextCol = slotCol + dx;
-            if (nextCol >= 0 && nextCol <= 1) {
+            const maxSlot = _maxSlotForCard(focusedCardIndex);
+            if (nextCol >= 0 && nextCol <= 1 && (slotRow * 2 + nextCol) <= maxSlot) {
                 focusedSlotIndex = slotRow * 2 + nextCol;
             } else if (dx > 0 && focusedCardIndex + 1 < categoriesList.length) {
                 focusedCardIndex++;
-                focusedSlotIndex = slotRow * 2;
+                focusedSlotIndex = Math.min(slotRow * 2, _maxSlotForCard(focusedCardIndex));
             } else if (dx < 0 && focusedCardIndex - 1 >= 0) {
                 focusedCardIndex--;
-                focusedSlotIndex = slotRow * 2 + 1;
+                focusedSlotIndex = Math.min(slotRow * 2 + 1, _maxSlotForCard(focusedCardIndex));
             }
         } else if (dy !== 0) {
             const nextRow = slotRow + dy;
-            if (nextRow >= 0 && nextRow <= 1) {
+            const maxSlot = _maxSlotForCard(focusedCardIndex);
+            if (nextRow >= 0 && nextRow <= 1 && (nextRow * 2 + slotCol) <= maxSlot) {
                 focusedSlotIndex = nextRow * 2 + slotCol;
             } else if (dy > 0 && focusedCardIndex + cols < categoriesList.length) {
                 focusedCardIndex += cols;
-                focusedSlotIndex = slotCol;
+                focusedSlotIndex = Math.min(slotCol, _maxSlotForCard(focusedCardIndex));
             } else if (dy < 0 && focusedCardIndex - cols >= 0) {
                 focusedCardIndex -= cols;
-                focusedSlotIndex = 2 + slotCol;
+                focusedSlotIndex = Math.min(2 + slotCol, _maxSlotForCard(focusedCardIndex));
             } else if (dy < 0 && focusedCardIndex < cols && searchBarRef) {
                 searchBarRef.forceActiveFocus();
             }
         }
+        focusedSlotIndex = Math.min(focusedSlotIndex, _maxSlotForCard(focusedCardIndex));
     }
 
     function _cardAt(idx) {
@@ -129,6 +162,7 @@ Item {
     Connections {
         target: appsCategorized.appCatalogModel
         ignoreUnknownSignals: true
+        function onModelAboutToBeReset() { appsCategorized.expandedCategoryModel = null; }
         function onCountChanged() { debounceRefreshTimer.restart(); }
         function onRefreshed() { debounceRefreshTimer.restart(); }
     }
