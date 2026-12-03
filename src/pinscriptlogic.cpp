@@ -38,11 +38,28 @@ bool hasForbiddenCharacters(const QString &value)
     return false;
 }
 
+QString panelLocationName(int panelLocation)
+{
+    switch (panelLocation) {
+    case 3:
+        return QStringLiteral("top");
+    case 4:
+        return QStringLiteral("bottom");
+    case 5:
+        return QStringLiteral("left");
+    case 6:
+        return QStringLiteral("right");
+    default:
+        return {};
+    }
+}
+
 QString panelSelectionJs(int screenId, int panelLocation)
 {
+    const QString locationName = panelLocationName(panelLocation);
     return QStringLiteral(
                "var targetScreen = %1;\n"
-               "var targetLocation = %2;\n"
+               "var targetLocationName = \"%2\";\n"
                "var best = null;\n"
                "var bestScore = -1;\n"
                "var ps = panels();\n"
@@ -54,13 +71,13 @@ QString panelSelectionJs(int screenId, int panelLocation)
                "    if (w.type === \"org.kde.plasma.icontasks\" || w.type === \"org.kde.plasma.taskmanager\") {\n"
                "      var score = 0;\n"
                "      if (targetScreen >= 0 && p.screen === targetScreen) score += 2;\n"
-               "      if (targetLocation >= 0 && p.location === targetLocation) score += 1;\n"
+               "      if (targetLocationName.length > 0 && String(p.location) === targetLocationName) score += 1;\n"
                "      if (score > bestScore) { bestScore = score; best = w; }\n"
                "    }\n"
                "  }\n"
                "}\n")
         .arg(screenId)
-        .arg(panelLocation);
+        .arg(locationName);
 }
 
 QString stripApplicationsPrefix(const QString &entry)

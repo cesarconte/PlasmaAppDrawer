@@ -49,6 +49,13 @@ private Q_SLOTS:
         const QString readScript = PinScriptLogic::buildReadScript(0, 4);
         QVERIFY(readScript.contains(QStringLiteral("org.kde.plasma.icontasks")));
         QVERIFY(readScript.contains(QStringLiteral("org.kde.plasma.taskmanager")));
+        QVERIFY(readScript.contains(QStringLiteral("targetLocationName = \"bottom\"")));
+
+        const QString topScript = PinScriptLogic::buildReadScript(0, 3);
+        QVERIFY(topScript.contains(QStringLiteral("targetLocationName = \"top\"")));
+        QVERIFY(PinScriptLogic::buildReadScript(0, 5).contains(QStringLiteral("targetLocationName = \"left\"")));
+        QVERIFY(PinScriptLogic::buildReadScript(0, 6).contains(QStringLiteral("targetLocationName = \"right\"")));
+        QVERIFY(PinScriptLogic::buildReadScript(0, -1).contains(QStringLiteral("targetLocationName = \"\"")));
 
         const QString toggleScript = PinScriptLogic::buildToggleScript(QStringLiteral("org.kde.kate.desktop"), 0, 4);
         QVERIFY(toggleScript.contains(QStringLiteral("[\"applications:org.kde.kate.desktop\"]")));
