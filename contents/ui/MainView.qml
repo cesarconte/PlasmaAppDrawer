@@ -1,68 +1,73 @@
-/*****************************************************************************
- *   Copyright (C) 2022 by Friedrich Schriewer <friedrich.schriewer@gmx.net> *
- *   Copyright (C) 2026 CachyOS UI contributors                             *
- ****************************************************************************/
+/*
+    SPDX-FileCopyrightText: 2022 Friedrich Schriewer <friedrich.schriewer@gmx.net>
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
-import org.kde.plasma.core as PlasmaCore
+
 import org.kde.kirigami as Kirigami
-import CachyOS.UI
 
 Item {
     id: main
-    property bool searching: (searchBar.textField.text.trim() !== "")
-    property alias isExpanded: appsCategorizedView.isExpanded
 
-    readonly property color textColor: CachyPalette.text
-    readonly property string textFont: Kirigami.Theme.defaultFont.family
-    readonly property real textSize: Kirigami.Theme.defaultFont.pointSize
-    readonly property color bgColor: CachyPalette.windowBackground
-    readonly property color highlightColor: CachyTheme.accentColor
-    readonly property color highlightedTextColor: CachyPalette.accentText
-    readonly property bool isTop: plasmoid.location == PlasmaCore.Types.TopEdge & plasmoid.configuration.launcherPosition != 2 & !plasmoid.configuration.floating
+    property var launcher: null
+    property var appCatalogModel: null
+    property var searchRunnerModel: null
+    property int cellSizeWidth: 96
+    property int cellSizeHeight: 96
+    property int iconSize: 64
 
-    property bool isDarkTheme: CachyPalette.isDark
-    property color contrastBgColor: CachyPalette.cardBackground
-    property color dimmedTextColor: CachyPalette.textMuted
+    readonly property bool searching: searchBar.text.trim().length > 0
+    readonly property alias isExpanded: appsCategorizedView.isExpanded
 
-    function reload() {
-        reset();
+    signal closeRequested()
+
+    function focusSearch() {
+        searchBar.forceActiveFocus(Qt.ShortcutFocusReason);
     }
-    function reset() {
-        searchBar.textField.clear();
+
+    function clearSearch() {
+        searchBar.clearSearch();
+    }
+
+    function collapseCategory() {
         appsCategorizedView.reset();
     }
 
-    function showContextMenu(target, x, y, actionList, cb) {
-        if (main.parent && typeof main.parent.showContextMenu === "function") {
-            main.parent.showContextMenu(target, x, y, actionList, cb);
-        } else if (typeof fs !== "undefined" && fs && typeof fs.showContextMenu === "function") {
-            fs.showContextMenu(target, x, y, actionList, cb);
-        } else if (typeof root !== "undefined" && root && typeof root.showContextMenu === "function") {
-            root.showContextMenu(target, x, y, actionList, cb);
+    function reset() {
+        searchBar.clearSearch();
+        appsCategorizedView.reset();
+    }
+
+    function showContextMenu(target, xPos, yPos, actionList, cb) {
+        var p = main.parent;
+        while (p) {
+            if (typeof p.showContextMenu === "function") {
+                p.showContextMenu(target, xPos, yPos, actionList, cb);
+                return;
+            }
+            p = p.parent;
         }
     }
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 0
+        spacing: Kirigami.Units.smallSpacing
 
-        // Spotlight-style Search Bar
         SearchBar {
             id: searchBar
             Layout.fillWidth: true
-            Layout.preferredHeight: 36
-            Layout.rightMargin: fs.innerPadding
-            Keys.forwardTo: main.searching ? [searchListView] : []
+            Layout.preferredHeight: 38
+            searchRunnerModel: main.searchRunnerModel
+            isSearching: main.searching
+            searchListRef: searchListView
+            libraryViewRef: appsCategorizedView
+            onCloseRequested: main.closeRequested()
         }
 
-        // Subtle structural spacing
-        Item {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 8
-        }
-
-        // Content Area Container (App Library or Spotlight Search)
         Item {
             id: contentArea
             Layout.fillWidth: true
@@ -73,13 +78,23 @@ Item {
                 id: appsCategorizedView
                 anchors.fill: parent
                 visible: !main.searching
+                launcher: main.launcher
+                appCatalogModel: main.appCatalogModel
+                cellSizeWidth: main.cellSizeWidth
+                cellSizeHeight: main.cellSizeHeight
+                iconSize: main.iconSize
+                searchBarRef: searchBar
+                onCloseRequested: main.closeRequested()
             }
 
             SearchList {
                 id: searchListView
                 anchors.fill: parent
                 visible: main.searching
-                Keys.forwardTo: [searchBar.textField]
+                launcher: main.launcher
+                searchRunnerModel: main.searchRunnerModel
+                searchBarRef: searchBar
+                onCloseRequested: main.closeRequested()
             }
         }
     }

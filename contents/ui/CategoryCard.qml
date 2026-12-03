@@ -1,18 +1,63 @@
+/*
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
+
+import org.cesar.plasmaappdrawer 1.0
 import org.kde.kirigami as Kirigami
-import CachyOS.UI
+import org.kde.plasma.components 3.0 as PlasmaComponents
+
 import "../code/tools.js" as Tools
 
 Rectangle {
     id: categoryCard
 
+    property var launcher: null
     property string title: ""
     property var categoryModel: null
-    property int totalCount: categoryModel ? categoryModel.count : 0
+    property int totalCount: categoryModel ? categoryModel.rowCount() : 0
+    property bool cardFocused: false
+    property int focusedSlot: -1
+    readonly property color frameBorderColor: Kirigami.ColorUtils.linearInterpolation(
+        Kirigami.Theme.backgroundColor,
+        Kirigami.Theme.textColor,
+        Kirigami.Theme.frameContrast
+    )
+
+    signal expandRequested()
+    signal closeRequested()
+    signal slotSelected(int slot)
 
     function updateCount() {
-        totalCount = categoryModel ? categoryModel.count : 0;
+        totalCount = categoryModel ? categoryModel.rowCount() : 0;
+    }
+
+    function _slotLoader(slot) {
+        switch (slot) {
+        case 0: return slot0Loader;
+        case 1: return slot1Loader;
+        case 2: return slot2Loader;
+        case 3: return slot3Loader;
+        default: return null;
+        }
+    }
+
+    function activateSlot(slot) {
+        var ldr = _slotLoader(slot);
+        if (ldr && ldr.item && typeof ldr.item.activate === "function") {
+            ldr.item.activate();
+        }
+    }
+
+    function openSlotContextMenu(slot) {
+        var ldr = _slotLoader(slot);
+        if (ldr && ldr.item && typeof ldr.item.openMenu === "function") {
+            ldr.item.openMenu(ldr.item.width / 2, ldr.item.height / 2);
+        }
     }
 
     onCategoryModelChanged: updateCount()
@@ -27,45 +72,40 @@ Rectangle {
         function onLayoutChanged() { categoryCard.updateCount(); }
     }
 
-    signal expandRequested()
-
     implicitWidth: 176
     implicitHeight: 200
-    radius: CachyTheme.radiusLarge
-    color: CachyPalette.cardBackground
+    radius: Kirigami.Units.cornerRadius * 2
+    color: Kirigami.Theme.alternateBackgroundColor
     border.width: 1
-    border.color: CachyPalette.specularBorder
+    border.color: cardFocused ? Kirigami.Theme.focusColor : categoryCard.frameBorderColor
 
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 10
         spacing: 6
 
-        // Category Header
         RowLayout {
             Layout.fillWidth: true
             spacing: 4
 
-            Text {
+            PlasmaComponents.Label {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 text: categoryCard.title
                 font.pixelSize: 12
                 font.weight: Font.DemiBold
-                color: CachyPalette.text
                 elide: Text.ElideRight
             }
 
-            Text {
+            PlasmaComponents.Label {
                 visible: categoryCard.totalCount > 4
                 text: String(categoryCard.totalCount)
                 font.pixelSize: 10
                 font.weight: Font.Medium
-                color: CachyPalette.textMuted
+                color: Kirigami.Theme.disabledTextColor
             }
         }
 
-        // 2x2 Apps Grid
         GridLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -74,37 +114,41 @@ Rectangle {
             rowSpacing: 4
             columnSpacing: 4
 
-            // Slot 0 (Top-Left)
             Loader {
+                id: slot0Loader
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 sourceComponent: (categoryCard.totalCount > 0) ? appSlotComponent : null
                 property int slotIndex: 0
             }
 
-            // Slot 1 (Top-Right)
             Loader {
+                id: slot1Loader
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 sourceComponent: (categoryCard.totalCount > 1) ? appSlotComponent : null
                 property int slotIndex: 1
             }
 
-            // Slot 2 (Bottom-Left)
             Loader {
+                id: slot2Loader
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 sourceComponent: (categoryCard.totalCount > 2) ? appSlotComponent : null
                 property int slotIndex: 2
             }
 
-            // Slot 3 (Bottom-Right: either 4th app or Mini-Folder)
             Loader {
+                id: slot3Loader
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 sourceComponent: {
-                    if (categoryCard.totalCount <= 0) return null;
-                    if (categoryCard.totalCount <= 4) return appSlotComponent;
+                    if (categoryCard.totalCount <= 0) {
+                        return null;
+                    }
+                    if (categoryCard.totalCount <= 4) {
+                        return appSlotComponent;
+                    }
                     return miniFolderComponent;
                 }
                 property int slotIndex: 3
@@ -112,26 +156,67 @@ Rectangle {
         }
     }
 
-    // Component for individual app slots (0, 1, 2, and 3 if <= 4 apps)
     Component {
         id: appSlotComponent
 
         Rectangle {
             id: slotRect
-            property int targetIndex: slotIndex
-            property var itemData: (categoryCard.categoryModel && targetIndex < categoryCard.categoryModel.count) ? {
+
+            readonly property int targetIndex: (parent && "slotIndex" in parent) ? Number(parent.slotIndex) : 0
+            readonly property bool slotFocused: categoryCard.cardFocused && categoryCard.focusedSlot === targetIndex
+            readonly property var itemData: (categoryCard.categoryModel && targetIndex < categoryCard.categoryModel.rowCount()) ? {
                 display: categoryCard.categoryModel.data(categoryCard.categoryModel.index(targetIndex, 0), Qt.DisplayRole) || "",
                 decoration: categoryCard.categoryModel.data(categoryCard.categoryModel.index(targetIndex, 0), Qt.DecorationRole) || "",
-                url: categoryCard.categoryModel.data(categoryCard.categoryModel.index(targetIndex, 0), 266) || categoryCard.categoryModel.data(categoryCard.categoryModel.index(targetIndex, 0), 259) || "",
-                appId: categoryCard.categoryModel.data(categoryCard.categoryModel.index(targetIndex, 0), 259) || ""
+                url: categoryCard.categoryModel.data(categoryCard.categoryModel.index(targetIndex, 0), AppsModel.UrlRole) || "",
+                appId: categoryCard.categoryModel.data(categoryCard.categoryModel.index(targetIndex, 0), AppsModel.AppIdRole) || ""
             } : null
 
-            radius: CachyTheme.radiusMedium
-            color: slotHover.hovered ? CachyPalette.cardBackgroundHover : "transparent"
-            border.width: slotHover.hovered ? 1 : 0
-            border.color: CachyPalette.specularBorder
+            function activate() {
+                if (categoryCard.categoryModel && categoryCard.categoryModel.trigger) {
+                    if (categoryCard.categoryModel.trigger(slotRect.targetIndex, "", null)) {
+                        categoryCard.closeRequested();
+                    }
+                }
+            }
 
-            Behavior on color { ColorAnimation { duration: 120 } }
+            function openMenu(posX, posY) {
+                if (!slotRect.itemData) {
+                    return;
+                }
+                var appUrl = slotRect.itemData.url || slotRect.itemData.appId || "";
+                var rawActions = [];
+                if (categoryCard.categoryModel) {
+                    const actData = categoryCard.categoryModel.data(
+                        categoryCard.categoryModel.index(slotRect.targetIndex, 0),
+                        AppsModel.ActionListRole
+                    );
+                    if (actData && Array.isArray(actData)) {
+                        rawActions = actData;
+                    }
+                }
+                var l = categoryCard.launcher;
+                Tools.fillActionMenu(slotActionMenu, {
+                    isApplication: true,
+                    hasLocalFile: Boolean(l && l.isLocalFileUrl && l.isLocalFileUrl(appUrl)),
+                    appUrl: appUrl,
+                    isPinned: Boolean(l && l.isPanelPinned && l.isPanelPinned(appUrl)),
+                    pinAvailable: Boolean(l && l.panelPinAvailable),
+                    canEditApplications: Boolean(l && l.canEditApplications),
+                    desktopActions: rawActions,
+                    runnerActions: []
+                });
+                slotActionMenu.visualParent = slotRect;
+                slotActionMenu.open(posX, posY);
+            }
+
+            radius: Kirigami.Units.cornerRadius
+            color: (slotHover.hovered || slotFocused) ? Kirigami.Theme.hoverColor : "transparent"
+            border.width: (slotHover.hovered || slotFocused) ? 1 : 0
+            border.color: slotFocused ? Kirigami.Theme.focusColor : categoryCard.frameBorderColor
+
+            Behavior on color {
+                ColorAnimation { duration: Kirigami.Units.shortDuration }
+            }
 
             ColumnLayout {
                 anchors.fill: parent
@@ -149,44 +234,56 @@ Rectangle {
                         width: 32
                         height: 32
                         source: slotRect.itemData ? slotRect.itemData.decoration : ""
-                        scale: slotHover.hovered ? 1.08 : 1.0
+                        scale: (slotHover.hovered || slotRect.slotFocused) ? 1.06 : 1.0
 
                         Behavior on scale {
-                            NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic }
                         }
                     }
 
-                    // Running dot
                     Rectangle {
-                        visible: (typeof kicker !== "undefined" && kicker && kicker.isAppRunning && slotRect.itemData) ? kicker.isAppRunning(slotRect.itemData.appId, slotRect.itemData.url) : false
+                        visible: Boolean(categoryCard.launcher && categoryCard.launcher.isAppRunning
+                            && slotRect.itemData
+                            && categoryCard.launcher.isAppRunning(slotRect.itemData.appId, slotRect.itemData.url))
                         width: 4
                         height: 4
                         radius: 2
                         anchors.top: slotIcon.bottom
                         anchors.topMargin: 1
                         anchors.horizontalCenter: parent.horizontalCenter
-                        color: CachyTheme.accentColor
+                        color: Kirigami.Theme.highlightColor
                     }
 
-                    // Notification Badge
-                    CachyBadge {
-                        readonly property string bText: (typeof kicker !== "undefined" && kicker && kicker.getAppBadge && slotRect.itemData) ? kicker.getAppBadge(slotRect.itemData.appId, slotRect.itemData.url) : ""
-                        visible: bText.length > 0
-                        text: bText
-                        badgeType: "accent"
+                    Rectangle {
+                        readonly property string badgeText: (categoryCard.launcher && categoryCard.launcher.getAppBadge && slotRect.itemData)
+                            ? categoryCard.launcher.getAppBadge(slotRect.itemData.appId, slotRect.itemData.url)
+                            : ""
+                        visible: badgeText.length > 0
                         anchors.top: slotIcon.top
                         anchors.topMargin: -3
                         anchors.right: slotIcon.right
                         anchors.rightMargin: -4
+                        height: 15
+                        width: Math.max(15, badgeLabel.implicitWidth + 6)
+                        radius: height / 2
+                        color: Kirigami.Theme.highlightColor
+
+                        PlasmaComponents.Label {
+                            id: badgeLabel
+                            anchors.centerIn: parent
+                            text: parent.badgeText
+                            font.pixelSize: 9
+                            font.bold: true
+                            color: Kirigami.Theme.highlightedTextColor
+                        }
                     }
                 }
 
-                Text {
+                PlasmaComponents.Label {
                     Layout.fillWidth: true
                     text: slotRect.itemData ? slotRect.itemData.display : ""
                     font.pixelSize: 10
-                    font.weight: slotHover.hovered ? Font.DemiBold : Font.Normal
-                    color: CachyPalette.text
+                    font.weight: (slotHover.hovered || slotRect.slotFocused) ? Font.DemiBold : Font.Normal
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
                     maximumLineCount: 1
@@ -196,73 +293,62 @@ Rectangle {
             HoverHandler {
                 id: slotHover
                 cursorShape: Qt.PointingHandCursor
+                onHoveredChanged: {
+                    if (hovered) {
+                        categoryCard.slotSelected(slotRect.targetIndex);
+                    }
+                }
             }
 
             TapHandler {
                 acceptedButtons: Qt.LeftButton
-                onTapped: {
-                    if (categoryCard.categoryModel && categoryCard.categoryModel.trigger) {
-                        categoryCard.categoryModel.trigger(slotRect.targetIndex, "", null);
-                        if (typeof root !== "undefined" && root && root.toggle) {
-                            root.toggle();
-                        } else if (typeof kicker !== "undefined" && kicker && kicker.dashWindow) {
-                            kicker.dashWindow.visible = false;
-                        }
-                    }
-                }
+                onTapped: slotRect.activate()
             }
 
             TapHandler {
                 acceptedButtons: Qt.RightButton
-                onTapped: (eventPoint) => {
-                    if (slotRect.itemData) {
-                        var isPinned = (typeof kicker !== "undefined" && kicker && kicker.isDockPinnedSync) ? kicker.isDockPinnedSync(slotRect.itemData.url) : false;
-                        var rawActions = [];
-                        if (categoryCard.categoryModel && categoryCard.categoryModel.data) {
-                            var actData = categoryCard.categoryModel.data(categoryCard.categoryModel.index(slotRect.targetIndex, 0), 265);
-                            if (actData && Array.isArray(actData)) rawActions = actData;
-                        }
-                        Tools.fillActionMenu(i18n, slotActionMenu, rawActions, globalFavorites, slotRect.itemData.url, slotRect.itemData.url, isPinned);
-                        slotActionMenu.visualParent = slotRect;
-                        slotActionMenu.open(eventPoint.position.x, eventPoint.position.y);
-                    }
-                }
+                onTapped: eventPoint => slotRect.openMenu(eventPoint.position.x, eventPoint.position.y)
             }
 
             ActionMenu {
                 id: slotActionMenu
                 onActionClicked: (actionId, actionArgument) => {
-                    if (Tools.triggerAction(categoryCard.categoryModel, slotRect.targetIndex, actionId, actionArgument, (typeof kicker !== "undefined" ? kicker : null)) === true) {
-                        if (typeof root !== "undefined" && root && root.toggle) {
-                            root.toggle();
-                        } else if (typeof kicker !== "undefined" && kicker && kicker.dashWindow) {
-                            kicker.dashWindow.visible = false;
-                        }
+                    if (Tools.triggerAction(categoryCard.categoryModel, slotRect.targetIndex, actionId, actionArgument, categoryCard.launcher)) {
+                        categoryCard.closeRequested();
                     }
                 }
             }
         }
     }
 
-    // Component for Slot 3 when category has > 4 apps (Mini-Folder thumbnail)
     Component {
         id: miniFolderComponent
 
         Rectangle {
             id: folderSlot
-            radius: CachyTheme.radiusMedium
-            color: folderHover.hovered ? CachyPalette.cardBackgroundHover : CachyTheme.withAlpha(CachyPalette.text, 0.06)
-            border.width: 1
-            border.color: CachyPalette.specularBorder
 
-            Behavior on color { ColorAnimation { duration: 120 } }
+            readonly property bool slotFocused: categoryCard.cardFocused && categoryCard.focusedSlot === 3
+
+            function activate() {
+                categoryCard.expandRequested();
+            }
+
+            radius: Kirigami.Units.cornerRadius
+            color: (folderHover.hovered || slotFocused)
+                ? Kirigami.Theme.hoverColor
+                : Kirigami.Theme.backgroundColor
+            border.width: 1
+            border.color: slotFocused ? Kirigami.Theme.focusColor : categoryCard.frameBorderColor
+
+            Behavior on color {
+                ColorAnimation { duration: Kirigami.Units.shortDuration }
+            }
 
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 4
                 spacing: 2
 
-                // 2x2 Mini-Icons Grid
                 GridLayout {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.preferredWidth: 32
@@ -274,6 +360,7 @@ Rectangle {
 
                     Repeater {
                         model: Math.min(4, Math.max(0, categoryCard.totalCount - 3))
+
                         Kirigami.Icon {
                             required property int index
                             Layout.preferredWidth: 14
@@ -289,12 +376,12 @@ Rectangle {
                     }
                 }
 
-                Text {
+                PlasmaComponents.Label {
                     Layout.fillWidth: true
                     text: "+" + String(categoryCard.totalCount - 3)
                     font.pixelSize: 10
                     font.weight: Font.DemiBold
-                    color: CachyTheme.accentColor
+                    color: Kirigami.Theme.highlightColor
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
                 }
@@ -303,11 +390,16 @@ Rectangle {
             HoverHandler {
                 id: folderHover
                 cursorShape: Qt.PointingHandCursor
+                onHoveredChanged: {
+                    if (hovered) {
+                        categoryCard.slotSelected(3);
+                    }
+                }
             }
 
             TapHandler {
                 acceptedButtons: Qt.LeftButton
-                onTapped: categoryCard.expandRequested()
+                onTapped: folderSlot.activate()
             }
         }
     }
