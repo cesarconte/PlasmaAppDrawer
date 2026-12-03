@@ -28,7 +28,7 @@ bool SystemActions::isLocalFileUrl(const QString &urlOrPath) const
 
 QString SystemActions::resolveDesktopPath(const QString &appIdOrUrl) const
 {
-    const QString directPath = ActionGuard::normalizeLocalFilePath(appIdOrUrl);
+    QString directPath = ActionGuard::normalizeLocalFilePath(appIdOrUrl);
     if (!directPath.isEmpty() && QFileInfo::exists(directPath)) {
         return directPath;
     }

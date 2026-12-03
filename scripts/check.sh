@@ -24,7 +24,9 @@ if [[ "$STRICT" -eq 1 ]]; then
     /usr/lib/qt6/bin/qmllint -I build-dev -I /usr/lib/qt6/qml contents/ui/*.qml
 
     echo "==> Ejecutando clang-tidy"
-    clang-tidy -p build-dev src/*.cpp
+    mkdir -p build-dev/.tidy
+    sed 's/-mno-direct-extern-access//g' build-dev/compile_commands.json > build-dev/.tidy/compile_commands.json
+    clang-tidy -p build-dev/.tidy src/*.cpp
 
     echo "==> Verificando ausencia de patrones prohibidos"
     if grep -rnE "(CachyOS\.UI|macos-dock|Plasma5Support|bash -c|\bi18n[c]?\()" src/ contents/; then

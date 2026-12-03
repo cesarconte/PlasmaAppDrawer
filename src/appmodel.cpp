@@ -113,7 +113,7 @@ int AppsModel::rowCount(const QModelIndex &parent) const
     if (parent.isValid()) {
         return 0;
     }
-    return m_apps.size();
+    return static_cast<int>(m_apps.size());
 }
 
 QVariant AppsModel::data(const QModelIndex &index, int role) const
@@ -216,7 +216,7 @@ int AppModel::rowCount(const QModelIndex &parent) const
     if (parent.isValid()) {
         return 0;
     }
-    return m_categories.size();
+    return static_cast<int>(m_categories.size());
 }
 
 QVariant AppModel::data(const QModelIndex &index, int role) const

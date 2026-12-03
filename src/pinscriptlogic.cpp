@@ -211,7 +211,7 @@ PinState parseScriptOutput(const QString &rawOutput)
     PinState state;
     state.available = true;
     const QJsonArray arr = obj.value(QStringLiteral("launchers")).toArray();
-    for (const QJsonValue &val : arr) {
+    for (const auto &val : arr) {
         const QString s = val.toString().trimmed();
         if (!s.isEmpty()) {
             state.launchers.append(s);
