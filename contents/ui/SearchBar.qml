@@ -1,55 +1,81 @@
 /*
-    SPDX-FileCopyrightText: 2026 CachyOS UI contributors
-    SPDX-License-Identifier: GPL-3.0-or-later
+    SPDX-License-Identifier: GPL-2.0-or-later
 */
 
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import CachyOS.UI
 
-CachySearchField {
+import org.kde.plasma.extras as PlasmaExtras
+
+PlasmaExtras.SearchField {
     id: searchField
 
-    property var textField: searchField
+    property var searchRunnerModel: null
+    property bool isSearching: false
+    property var searchListRef: null
+    property var libraryViewRef: null
 
-    pillStyle: true
-    implicitHeight: 36
-    font.pixelSize: 13
-    placeholderText: i18n("Search applications, files, calculations…")
+    signal closeRequested()
+
+    implicitHeight: 38
+    placeholderText: "Buscar aplicaciones, archivos, cálculos…"
+    Accessible.name: "Buscar aplicaciones, archivos o acciones"
+
+    function clearSearch() {
+        queryDebounce.stop();
+        searchField.clear();
+        if (searchRunnerModel) {
+            searchRunnerModel.query = "";
+        }
+    }
+
+    Timer {
+        id: queryDebounce
+        interval: 60
+        repeat: false
+        onTriggered: {
+            if (searchField.searchRunnerModel) {
+                searchField.searchRunnerModel.query = searchField.text;
+            }
+        }
+    }
 
     onTextChanged: {
-        searchField.forceActiveFocus(Qt.ShortcutFocusReason);
-        if (typeof runnerModel !== "undefined" && runnerModel) {
-            runnerModel.query = text;
+        if (text.trim().length === 0) {
+            queryDebounce.stop();
+            if (searchRunnerModel) {
+                searchRunnerModel.query = "";
+            }
+        } else {
+            queryDebounce.restart();
         }
     }
 
     Keys.onPressed: event => {
-        if (event.key === Qt.Key_Escape) {
+        if (event.key === Qt.Key_Escape && isSearching) {
             event.accepted = true;
-            if (typeof main !== "undefined" && main.searching) {
-                searchField.clear();
-            } else if (typeof root !== "undefined" && root && root.toggle) {
-                root.toggle();
-            }
+            clearSearch();
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             event.accepted = true;
-            if (typeof main !== "undefined" && main.searching && typeof searchListView !== "undefined") {
-                searchListView.triggerCurrent();
+            if (isSearching && searchListRef) {
+                if (queryDebounce.running && searchRunnerModel) {
+                    queryDebounce.stop();
+                    searchRunnerModel.query = searchField.text;
+                }
+                searchListRef.triggerCurrent();
             }
         } else if (event.key === Qt.Key_Down) {
             event.accepted = true;
-            if (typeof main !== "undefined" && main.searching && typeof searchListView !== "undefined") {
-                searchListView.forceActiveFocus();
-                if (searchListView.currentIndex < searchListView.count - 1) {
-                    searchListView.currentIndex++;
-                }
+            if (isSearching && searchListRef) {
+                searchListRef.focusResults();
+            } else if (!isSearching && libraryViewRef) {
+                libraryViewRef.focusDefault();
             }
         } else if (event.key === Qt.Key_Up) {
             event.accepted = true;
-            if (typeof main !== "undefined" && main.searching && typeof searchListView !== "undefined" && searchListView.currentIndex > 0) {
-                searchListView.currentIndex--;
+            if (isSearching && searchListRef && searchListRef.currentIndex > 0) {
+                searchListRef.currentIndex--;
             }
         }
     }

@@ -1,36 +1,54 @@
+/*
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+pragma ComponentBehavior: Bound
+
 import QtQuick
+import QtQuick.Controls as QQC2
 import QtQuick.Layouts
-import QtQuick.Controls
+
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.components 3.0 as PlasmaComponents
 import org.kde.plasma.extras as PlasmaExtras
-import CachyOS.UI
+
 import "../code/tools.js" as Tools
 
 Item {
     id: searchList
 
+    property var launcher: null
+    property var searchRunnerModel: null
+    property var searchBarRef: null
+
     property alias count: resultsView.count
     property alias currentIndex: resultsView.currentIndex
-    property alias model: resultsView.model
     property bool queryFinished: false
+    readonly property color frameBorderColor: Kirigami.ColorUtils.linearInterpolation(
+        Kirigami.Theme.backgroundColor,
+        Kirigami.Theme.textColor,
+        Kirigami.Theme.frameContrast
+    )
+
+    signal closeRequested()
+
+    function focusResults() {
+        resultsView.forceActiveFocus();
+        if (resultsView.count > 0 && resultsView.currentIndex < 0) {
+            resultsView.currentIndex = 0;
+        }
+    }
 
     function triggerCurrent() {
-        var activeModel = resultsView.model ? resultsView.model : runnerModel;
-        if (activeModel && activeModel.count > 0) {
-            var targetIdx = resultsView.model ? Math.max(0, resultsView.currentIndex) : 0;
-            if (activeModel.trigger) {
-                if (activeModel.trigger(targetIdx, "", null)) {
-                    if (typeof root !== "undefined" && root && root.toggle) {
-                        root.toggle();
-                    } else if (typeof kicker !== "undefined" && kicker && kicker.dashWindow) {
-                        kicker.dashWindow.visible = false;
-                    }
-                }
+        var activeModel = resultsView.model ? resultsView.model : searchRunnerModel;
+        if (activeModel && activeModel.rowCount() > 0) {
+            const targetIdx = resultsView.model ? Math.max(0, resultsView.currentIndex) : 0;
+            if (activeModel.trigger && activeModel.trigger(targetIdx, "", null)) {
+                searchList.closeRequested();
             }
         }
     }
 
-    // Results ListView
     ListView {
         id: resultsView
         anchors.fill: parent
@@ -50,47 +68,80 @@ Item {
                 anchors.leftMargin: 8
                 anchors.rightMargin: 8
 
-                Text {
-                    text: i18n("Mejor resultado")
+                PlasmaComponents.Label {
+                    text: "Mejor resultado"
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
-                    color: CachyTheme.accentColor
+                    color: Kirigami.Theme.highlightColor
                 }
 
                 Item { Layout.fillWidth: true }
 
-                Text {
-                    text: i18n("↵ para abrir")
+                PlasmaComponents.Label {
+                    text: "↵ para abrir"
                     font.pixelSize: 10
-                    color: CachyPalette.textMuted
+                    color: Kirigami.Theme.disabledTextColor
                 }
             }
         }
 
         delegate: Rectangle {
             id: resultDelegate
+
             required property int index
             required property var model
 
             readonly property bool isSelected: resultsView.currentIndex === index
             readonly property bool isTopHit: index === 0
+            readonly property bool isApp: Boolean(model && model.isApplication)
+            readonly property var krunnerActions: (model && model.actionList && Array.isArray(model.actionList))
+                ? model.actionList
+                : []
+            readonly property var desktopActions: (model && model.desktopActions && Array.isArray(model.desktopActions))
+                ? model.desktopActions
+                : []
+
+            function openContextMenu(posX, posY) {
+                if (!resultDelegate.model) {
+                    return;
+                }
+                var m = resultDelegate.model;
+                var appUrl = m.url || (m.urls && m.urls.length > 0 ? String(m.urls[0]) : "") || m.appId || "";
+                var l = searchList.launcher;
+                Tools.fillActionMenu(searchActionMenu, {
+                    isApplication: resultDelegate.isApp,
+                    hasLocalFile: Boolean(l && l.isLocalFileUrl && l.isLocalFileUrl(appUrl)),
+                    appUrl: appUrl,
+                    isPinned: Boolean(l && resultDelegate.isApp && l.isPanelPinned && l.isPanelPinned(appUrl)),
+                    pinAvailable: Boolean(l && l.panelPinAvailable),
+                    canEditApplications: Boolean(l && l.canEditApplications),
+                    desktopActions: resultDelegate.desktopActions,
+                    runnerActions: resultDelegate.krunnerActions
+                });
+                searchActionMenu.visualParent = resultDelegate;
+                searchActionMenu.open(posX, posY);
+            }
 
             width: resultsView.width
-            implicitHeight: isTopHit ? 52 : 44
+            implicitHeight: isTopHit ? 54 : 46
             height: implicitHeight
-            radius: isTopHit ? CachyTheme.radiusLarge : CachyTheme.radiusMedium
+            radius: Kirigami.Units.cornerRadius
             clip: true
 
             color: {
                 if (isSelected) {
-                    return isTopHit ? CachyTheme.withAlpha(CachyTheme.accentColor, CachyPalette.isDark ? 0.32 : 0.20) : CachyPalette.cardBackgroundHover;
+                    return isTopHit
+                        ? Qt.alpha(Kirigami.Theme.highlightColor, 0.24)
+                        : Kirigami.Theme.hoverColor;
                 }
-                return isTopHit ? CachyPalette.cardBackground : "transparent";
+                return isTopHit ? Kirigami.Theme.alternateBackgroundColor : "transparent";
             }
             border.width: isSelected || isTopHit ? 1 : 0
-            border.color: isSelected ? CachyTheme.withAlpha(CachyTheme.accentColor, 0.6) : CachyPalette.specularBorder
+            border.color: isSelected ? Kirigami.Theme.focusColor : searchList.frameBorderColor
 
-            Behavior on color { ColorAnimation { duration: 100 } }
+            Behavior on color {
+                ColorAnimation { duration: Kirigami.Units.shortDuration }
+            }
 
             RowLayout {
                 anchors.fill: parent
@@ -99,27 +150,57 @@ Item {
                 spacing: 10
 
                 Item {
-                    Layout.preferredWidth: isTopHit ? 34 : 26
-                    Layout.preferredHeight: isTopHit ? 34 : 26
+                    Layout.preferredWidth: resultDelegate.isTopHit ? 34 : 26
+                    Layout.preferredHeight: resultDelegate.isTopHit ? 34 : 26
                     Layout.alignment: Qt.AlignVCenter
 
                     Kirigami.Icon {
                         anchors.centerIn: parent
                         width: parent.width
                         height: parent.height
-                        source: resultDelegate.model.decoration || ""
+                        source: (resultDelegate.model && resultDelegate.model.decoration) ? resultDelegate.model.decoration : ""
                     }
 
-                    // Running dot
                     Rectangle {
-                        visible: (kicker && kicker.isAppRunning) ? kicker.isAppRunning(resultDelegate.model.appId, resultDelegate.model.url) : false
+                        visible: Boolean(resultDelegate.isApp
+                            && searchList.launcher
+                            && searchList.launcher.isAppRunning
+                            && resultDelegate.model
+                            && searchList.launcher.isAppRunning(resultDelegate.model.appId, resultDelegate.model.url))
                         width: 4
                         height: 4
                         radius: 2
                         anchors.top: parent.bottom
                         anchors.topMargin: 1
                         anchors.horizontalCenter: parent.horizontalCenter
-                        color: CachyTheme.accentColor
+                        color: Kirigami.Theme.highlightColor
+                    }
+
+                    Rectangle {
+                        readonly property string badgeText: (resultDelegate.isApp
+                            && searchList.launcher
+                            && searchList.launcher.getAppBadge
+                            && resultDelegate.model)
+                            ? searchList.launcher.getAppBadge(resultDelegate.model.appId, resultDelegate.model.url)
+                            : ""
+                        visible: badgeText.length > 0
+                        anchors.top: parent.top
+                        anchors.topMargin: -3
+                        anchors.right: parent.right
+                        anchors.rightMargin: -4
+                        height: 15
+                        width: Math.max(15, searchBadgeLabel.implicitWidth + 6)
+                        radius: height / 2
+                        color: Kirigami.Theme.highlightColor
+
+                        PlasmaComponents.Label {
+                            id: searchBadgeLabel
+                            anchors.centerIn: parent
+                            text: parent.badgeText
+                            font.pixelSize: 9
+                            font.bold: true
+                            color: Kirigami.Theme.highlightedTextColor
+                        }
                     }
                 }
 
@@ -132,57 +213,90 @@ Item {
                         Layout.fillWidth: true
                         spacing: 6
 
-                        Text {
+                        PlasmaComponents.Label {
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
-                            text: ("name" in resultDelegate.model ? resultDelegate.model.name : resultDelegate.model.display) || ""
-                            font.pixelSize: isTopHit ? 13 : 12
-                            font.weight: isTopHit || isSelected ? Font.DemiBold : Font.Normal
-                            color: CachyPalette.text
+                            text: (resultDelegate.model && resultDelegate.model.display) ? String(resultDelegate.model.display) : ""
+                            font.pixelSize: resultDelegate.isTopHit ? 13 : 12
+                            font.weight: (resultDelegate.isTopHit || resultDelegate.isSelected) ? Font.DemiBold : Font.Normal
                             elide: Text.ElideRight
                             maximumLineCount: 1
                         }
 
-                        // Category tag (e.g. Calculadora, Aplicaciones, Lugares)
                         Rectangle {
-                            readonly property string catName: (resultDelegate.model.category || "").trim()
+                            readonly property string catName: (resultDelegate.model && resultDelegate.model.category)
+                                ? String(resultDelegate.model.category).trim()
+                                : ""
                             visible: catName.length > 0 && catName.length < 24
                             Layout.preferredHeight: 18
                             Layout.preferredWidth: catText.implicitWidth + 10
-                            radius: 4
-                            color: CachyTheme.withAlpha(CachyPalette.text, 0.08)
+                            radius: Kirigami.Units.cornerRadius
+                            color: Kirigami.Theme.backgroundColor
+                            border.width: 1
+                            border.color: searchList.frameBorderColor
 
-                            Text {
+                            PlasmaComponents.Label {
                                 id: catText
                                 anchors.centerIn: parent
                                 text: parent.catName
                                 font.pixelSize: 9
-                                color: CachyPalette.textMuted
+                                color: Kirigami.Theme.disabledTextColor
                             }
                         }
                     }
 
-                    Text {
-                        readonly property string desc: (resultDelegate.model.description || "").trim()
+                    PlasmaComponents.Label {
+                        readonly property string desc: (resultDelegate.model && resultDelegate.model.description)
+                            ? String(resultDelegate.model.description).trim()
+                            : ""
                         visible: desc.length > 0
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         text: desc
                         font.pixelSize: 10
-                        color: CachyPalette.textMuted
+                        color: Kirigami.Theme.disabledTextColor
                         elide: Text.ElideRight
                         maximumLineCount: 1
                     }
                 }
 
-                // Top hit shortcut return icon
+                // Acciones secundarias de KRunner en fila (RF-07: hasta 3 botones visibles)
+                Row {
+                    visible: (resultDelegate.isSelected || resHover.hovered) && resultDelegate.krunnerActions.length > 0
+                    Layout.alignment: Qt.AlignVCenter
+                    spacing: 2
+                    z: 2
+
+                    Repeater {
+                        model: resultDelegate.krunnerActions.slice(0, 3)
+
+                        PlasmaComponents.ToolButton {
+                            required property var modelData
+                            implicitWidth: 26
+                            implicitHeight: 26
+                            icon.name: (modelData && modelData.icon) ? String(modelData.icon) : "system-run"
+                            display: QQC2.AbstractButton.IconOnly
+                            Accessible.name: (modelData && modelData.text) ? String(modelData.text) : "Acción rápida"
+                            PlasmaComponents.ToolTip.visible: hovered
+                            PlasmaComponents.ToolTip.text: (modelData && modelData.text) ? String(modelData.text) : ""
+                            onClicked: {
+                                if (searchList.searchRunnerModel && searchList.searchRunnerModel.trigger) {
+                                    if (searchList.searchRunnerModel.trigger(resultDelegate.index, modelData.actionId || "", null)) {
+                                        searchList.closeRequested();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Kirigami.Icon {
-                    visible: isTopHit
+                    visible: resultDelegate.isTopHit
                     Layout.preferredWidth: 14
                     Layout.preferredHeight: 14
                     Layout.alignment: Qt.AlignVCenter
                     source: "edit-undo"
-                    color: isSelected ? CachyTheme.accentColor : CachyPalette.textMuted
+                    color: resultDelegate.isSelected ? Kirigami.Theme.highlightColor : Kirigami.Theme.disabledTextColor
                 }
             }
 
@@ -199,91 +313,102 @@ Item {
             TapHandler {
                 acceptedButtons: Qt.LeftButton
                 onTapped: {
+                    resultsView.currentIndex = resultDelegate.index;
                     searchList.triggerCurrent();
                 }
             }
 
             TapHandler {
                 acceptedButtons: Qt.RightButton
-                onTapped: eventPoint => {
-                    var modelData = resultDelegate.model;
-                    if (modelData) {
-                        var appUrl = modelData.url || (modelData.urls && modelData.urls.length > 0 ? modelData.urls[0] : "") || modelData.favoriteId || "";
-                        var favId = modelData.favoriteId || "";
-                        var isPinned = (kicker && kicker.isDockPinnedSync && appUrl) ? kicker.isDockPinnedSync(appUrl) : false;
-                        var rawActions = (modelData.hasActionList !== null && modelData.actionList) ? modelData.actionList : [];
-                        Tools.fillActionMenu(i18n, searchActionMenu, rawActions, globalFavorites, favId, appUrl, isPinned);
-                        searchActionMenu.visualParent = resultDelegate;
-                        searchActionMenu.open(eventPoint.position.x, eventPoint.position.y);
-                    }
-                }
+                onTapped: eventPoint => resultDelegate.openContextMenu(eventPoint.position.x, eventPoint.position.y)
             }
 
             ActionMenu {
                 id: searchActionMenu
                 onActionClicked: (actionId, actionArgument) => {
-                    if (Tools.triggerAction(resultsView.model, resultDelegate.index, actionId, actionArgument, kicker) === true) {
-                        if (typeof root !== "undefined" && root && root.toggle) {
-                            root.toggle();
-                        } else if (typeof kicker !== "undefined" && kicker && kicker.dashWindow) {
-                            kicker.dashWindow.visible = false;
-                        }
+                    if (Tools.triggerAction(searchList.searchRunnerModel, resultDelegate.index, actionId, actionArgument, searchList.launcher)) {
+                        searchList.closeRequested();
                     }
                 }
             }
         }
     }
 
-    // Empty state hint
     Loader {
         anchors.fill: parent
-        active: searchList.queryFinished && resultsView.count === 0 && runnerModel.query.length > 0
+        active: searchList.queryFinished
+            && resultsView.count === 0
+            && Boolean(searchList.searchRunnerModel && searchList.searchRunnerModel.query.length > 0)
         visible: active
 
         sourceComponent: PlasmaExtras.PlaceholderMessage {
-            id: emptyHint
             iconName: "edit-none"
-            text: i18nc("@info:status", "No matches found in Spotlight")
+            text: "Sin resultados para esta búsqueda"
         }
     }
 
-    // The runner model is mutated in place while a query is in flight. Attaching
-    // the view only once the query has finished avoids stale delegates that stay
-    // on screen overlapping the new results.
     Connections {
-        target: runnerModel
+        target: searchList.searchRunnerModel
+        ignoreUnknownSignals: true
+
         function onQueryChanged() {
             searchList.queryFinished = false;
             resultsView.model = null;
             resultsView.currentIndex = 0;
         }
+
         function onQueryFinished() {
             searchList.queryFinished = true;
-            resultsView.model = runnerModel;
+            var t0 = Date.now();
+            resultsView.model = searchList.searchRunnerModel;
             if (resultsView.currentIndex < 0 && resultsView.count > 0) {
                 resultsView.currentIndex = 0;
             }
+            if (searchList.launcher && searchList.launcher.logPerfMetric) {
+                searchList.launcher.logPerfMetric("search_render", Date.now() - t0);
+            }
         }
+
         function onQueryStringChangeRequested(queryString, pos) {
-            searchBar.textField.text = queryString;
-            searchBar.textField.cursorPosition = pos;
+            if (searchList.searchBarRef) {
+                searchList.searchBarRef.text = queryString;
+                searchList.searchBarRef.cursorPosition = pos;
+            }
         }
     }
 
-    Keys.onDownPressed: {
+    Keys.onDownPressed: event => {
+        event.accepted = true;
         if (resultsView.currentIndex < resultsView.count - 1) {
             resultsView.currentIndex++;
         }
     }
 
-    Keys.onUpPressed: {
+    Keys.onUpPressed: event => {
+        event.accepted = true;
         if (resultsView.currentIndex > 0) {
             resultsView.currentIndex--;
-        } else {
-            searchBar.textField.forceActiveFocus();
+        } else if (searchBarRef) {
+            searchBarRef.forceActiveFocus();
         }
     }
 
-    Keys.onReturnPressed: searchList.triggerCurrent()
-    Keys.onEnterPressed: searchList.triggerCurrent()
+    Keys.onReturnPressed: event => {
+        event.accepted = true;
+        searchList.triggerCurrent();
+    }
+
+    Keys.onEnterPressed: event => {
+        event.accepted = true;
+        searchList.triggerCurrent();
+    }
+
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
+            event.accepted = true;
+            if (resultsView.currentItem && typeof resultsView.currentItem.openContextMenu === "function") {
+                resultsView.currentItem.openContextMenu(resultsView.currentItem.width / 2, resultsView.currentItem.height / 2);
+            }
+        }
+    }
 }
