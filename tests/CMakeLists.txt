@@ -8,3 +8,33 @@ target_link_libraries(test_smoke PRIVATE
 )
 
 add_test(NAME test_smoke COMMAND test_smoke)
+
+add_executable(test_catalog_logic
+    test_catalog_logic.cpp
+)
+target_link_libraries(test_catalog_logic PRIVATE
+    plasmaappdrawercore
+    Qt6::Core
+    Qt6::Test
+)
+add_test(NAME test_catalog_logic COMMAND test_catalog_logic)
+
+add_executable(test_appmodel_lifecycle
+    test_appmodel_lifecycle.cpp
+    ../src/appmodel.h
+    ../src/appmodel.cpp
+)
+target_include_directories(test_appmodel_lifecycle PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(test_appmodel_lifecycle PRIVATE
+    plasmaappdrawercore
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Qml
+    Qt6::Test
+    KF6::CoreAddons
+    KF6::ConfigCore
+    KF6::KIOCore
+    KF6::KIOGui
+    KF6::Service
+)
+add_test(NAME test_appmodel_lifecycle COMMAND test_appmodel_lifecycle)

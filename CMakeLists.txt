@@ -15,8 +15,17 @@ include(KDECompilerSettings NO_POLICY_SCOPE)
 include(FeatureSummary)
 
 find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui Qml Quick DBus)
+qt_policy(SET QTP0001 NEW)
 find_package(KF6 6.0 REQUIRED COMPONENTS CoreAddons I18n Config KIO Service)
 find_package(KF6Runner 6.0 REQUIRED)
+
+add_library(plasmaappdrawercore STATIC
+    src/logging.h src/logging.cpp
+    src/cataloglogic.h src/cataloglogic.cpp
+)
+target_include_directories(plasmaappdrawercore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(plasmaappdrawercore PUBLIC Qt6::Core)
+target_compile_options(plasmaappdrawercore PRIVATE -Wall -Wextra)
 
 qt_add_qml_module(plasmaappdrawermodelsplugin
     URI org.cesar.plasmaappdrawer
@@ -32,8 +41,10 @@ qt_add_qml_module(plasmaappdrawermodelsplugin
 set_target_properties(plasmaappdrawermodelsplugin PROPERTIES PREFIX "lib")
 
 target_include_directories(plasmaappdrawermodelsplugin PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_options(plasmaappdrawermodelsplugin PRIVATE -Wall -Wextra)
 
 target_link_libraries(plasmaappdrawermodelsplugin PRIVATE
+    plasmaappdrawercore
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::DBus
     KF6::CoreAddons KF6::I18n KF6::ConfigCore KF6::KIOCore KF6::KIOGui KF6::Service KF6::Runner)
 

@@ -1,0 +1,3 @@
+Checks: '-*,bugprone-*,performance-*,readability-braces-around-statements,-bugprone-easily-swappable-parameters'
+WarningsAsErrors: ''
+HeaderFilterRegex: 'src/.*'
