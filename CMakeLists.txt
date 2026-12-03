@@ -22,6 +22,7 @@ find_package(KF6Runner 6.0 REQUIRED)
 add_library(plasmaappdrawercore STATIC
     src/logging.h src/logging.cpp
     src/cataloglogic.h src/cataloglogic.cpp
+    src/actionguard.h src/actionguard.cpp
 )
 target_include_directories(plasmaappdrawercore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(plasmaappdrawercore PUBLIC Qt6::Core)
@@ -35,6 +36,7 @@ qt_add_qml_module(plasmaappdrawermodelsplugin
     SOURCES
         src/appmodel.h src/appmodel.cpp
         src/runnersmodel.h src/runnersmodel.cpp
+        src/systemactions.h src/systemactions.cpp
     OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/org/cesar/plasmaappdrawer
 )
 

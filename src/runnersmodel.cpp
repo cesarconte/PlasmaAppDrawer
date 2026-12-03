@@ -1,10 +1,61 @@
 #include "runnersmodel.h"
 
+#include "actionguard.h"
+#include "cataloglogic.h"
+#include "logging.h"
+
+#include <KIO/ApplicationLauncherJob>
 #include <KRunner/AbstractRunner>
 #include <KRunner/QueryMatch>
 #include <KRunner/RunnerManager>
+#include <KService>
+#include <KServiceAction>
 
-RunnersModel::RunnersModel(QObject *parent) : KRunner::ResultsModel(parent) {
+#include <QFileInfo>
+#include <QUrl>
+
+namespace {
+
+KService::Ptr resolveMatchService(const KRunner::QueryMatch &match)
+{
+    if (!match.isValid()) {
+        return {};
+    }
+
+    const QString dataStr = match.data().toString();
+    const QString storageId = ActionGuard::extractStorageId(dataStr);
+    if (!storageId.isEmpty() && (storageId.endsWith(QStringLiteral(".desktop"), Qt::CaseInsensitive)
+                                 || (match.runner() && match.runner()->id() == QLatin1String("krunner_services")))) {
+        KService::Ptr service = KService::serviceByDesktopPath(storageId);
+        if (!service || !service->isValid()) {
+            service = KService::serviceByStorageId(storageId);
+        }
+        if (service && service->isValid() && service->isApplication()) {
+            return service;
+        }
+    }
+
+    if (!match.urls().isEmpty()) {
+        const QString local = ActionGuard::normalizeLocalFilePath(match.urls().constFirst().toString());
+        if (!local.isEmpty() && local.endsWith(QStringLiteral(".desktop"), Qt::CaseInsensitive) && QFileInfo::exists(local)) {
+            KService::Ptr service = KService::serviceByDesktopPath(local);
+            if (!service || !service->isValid()) {
+                service = new KService(local);
+            }
+            if (service && service->isValid() && service->isApplication()) {
+                return service;
+            }
+        }
+    }
+
+    return {};
+}
+
+} // namespace
+
+RunnersModel::RunnersModel(QObject *parent)
+    : KRunner::ResultsModel(parent)
+{
     auto *mgr = new KRunner::RunnerManager(this);
     setRunnerManager(mgr);
     setLimit(50);
@@ -20,110 +71,135 @@ RunnersModel::RunnersModel(QObject *parent) : KRunner::ResultsModel(parent) {
     connect(this, &QAbstractItemModel::modelReset, this, &RunnersModel::countChanged);
 }
 
-void RunnersModel::setQuery(const QString &q) {
-    if (q == queryString()) {
+void RunnersModel::setQuery(const QString &q)
+{
+    const QString effective = q.trimmed().isEmpty() ? QString() : q;
+    if (effective == queryString()) {
         return;
     }
     Q_EMIT queryChanged();
-    setQueryString(q);
-    if (q.trimmed().isEmpty() || !querying()) {
+    setQueryString(effective);
+    if (effective.isEmpty() || !querying()) {
         Q_EMIT queryFinished();
     }
 }
 
-QHash<int, QByteArray> RunnersModel::roleNames() const {
+QHash<int, QByteArray> RunnersModel::roleNames() const
+{
     auto roles = KRunner::ResultsModel::roleNames();
     roles.insert(DescriptionRole, "description");
     roles.insert(UrlRole, "url");
     roles.insert(AppIdRole, "appId");
-    roles.insert(FavoriteIdRole, "favoriteId");
     roles.insert(HasActionListRole, "hasActionList");
     roles.insert(ActionListRole, "actionList");
+    roles.insert(IsApplicationRole, "isApplication");
+    roles.insert(DesktopActionsRole, "desktopActions");
     return roles;
 }
 
-QVariant RunnersModel::data(const QModelIndex &index, int role) const {
+QVariant RunnersModel::data(const QModelIndex &index, int role) const
+{
     if (!index.isValid()) {
         return {};
     }
+
     switch (role) {
-        case DescriptionRole:
-            return KRunner::ResultsModel::data(index, KRunner::ResultsModel::SubtextRole);
-        case UrlRole: {
-            const KRunner::QueryMatch match = getQueryMatch(index);
-            if (!match.urls().isEmpty()) {
-                return match.urls().constFirst().toString();
+    case DescriptionRole:
+        return KRunner::ResultsModel::data(index, KRunner::ResultsModel::SubtextRole);
+    case UrlRole: {
+        const KRunner::QueryMatch match = getQueryMatch(index);
+        if (const KService::Ptr service = resolveMatchService(match)) {
+            if (!service->entryPath().isEmpty()) {
+                return service->entryPath();
             }
-            const QString dataStr = match.data().toString();
-            if (dataStr.endsWith(QStringLiteral(".desktop"))) {
-                return QString(QStringLiteral("applications:") + dataStr);
-            }
-            return QString();
         }
-        case AppIdRole: {
-            const KRunner::QueryMatch match = getQueryMatch(index);
-            if (match.runner() && match.runner()->id() == QLatin1String("krunner_services")) {
-                QString dataStr = match.data().toString();
-                if (dataStr.startsWith(QStringLiteral("applications:"))) {
-                    dataStr = dataStr.mid(QStringLiteral("applications:").size());
-                }
-                if (!dataStr.isEmpty()) {
-                    return dataStr;
-                }
-            }
-            if (!match.urls().isEmpty()) {
-                return match.urls().constFirst().fileName();
-            }
-            return QString();
+        if (!match.urls().isEmpty()) {
+            return match.urls().constFirst().toString();
         }
-        case FavoriteIdRole: {
-            const KRunner::QueryMatch match = getQueryMatch(index);
-            if (match.runner() && match.runner()->id() == QLatin1String("krunner_services")) {
-                const QString dataStr = match.data().toString();
-                if (!dataStr.isEmpty()) {
-                    return dataStr.startsWith(QStringLiteral("applications:"))
-                        ? dataStr
-                        : QString(QStringLiteral("applications:") + dataStr);
-                }
+        return QString();
+    }
+    case AppIdRole: {
+        const KRunner::QueryMatch match = getQueryMatch(index);
+        if (const KService::Ptr service = resolveMatchService(match)) {
+            if (!service->desktopEntryName().isEmpty()) {
+                return service->desktopEntryName();
             }
-            if (!match.urls().isEmpty()) {
-                return match.urls().constFirst().toString();
+        }
+        if (!match.urls().isEmpty()) {
+            return match.urls().constFirst().fileName();
+        }
+        return QString();
+    }
+    case IsApplicationRole: {
+        const KRunner::QueryMatch match = getQueryMatch(index);
+        return static_cast<bool>(resolveMatchService(match));
+    }
+    case HasActionListRole: {
+        const KRunner::QueryMatch match = getQueryMatch(index);
+        return !match.actions().isEmpty();
+    }
+    case ActionListRole: {
+        const KRunner::QueryMatch match = getQueryMatch(index);
+        QVariantList list;
+        for (const KRunner::Action &act : match.actions()) {
+            QVariantMap map;
+            map.insert(QStringLiteral("text"), act.text());
+            map.insert(QStringLiteral("icon"), act.iconSource());
+            map.insert(QStringLiteral("actionId"), act.id());
+            map.insert(QStringLiteral("actionArgument"), QVariant());
+            list.append(map);
+        }
+        return list;
+    }
+    case DesktopActionsRole: {
+        const KRunner::QueryMatch match = getQueryMatch(index);
+        const KService::Ptr service = resolveMatchService(match);
+        if (!service) {
+            return QVariantList();
+        }
+        QList<CatalogLogic::ServiceActionEntry> entries;
+        for (const KServiceAction &act : service->actions()) {
+            if (act.noDisplay()) {
+                continue;
             }
-            return match.id();
+            entries.append({ActionGuard::makeDesktopActionId(act.name()), act.text(), act.icon()});
         }
-        case HasActionListRole: {
-            const KRunner::QueryMatch match = getQueryMatch(index);
-            return !match.actions().isEmpty();
-        }
-        case ActionListRole: {
-            const KRunner::QueryMatch match = getQueryMatch(index);
-            QVariantList list;
-            for (const KRunner::Action &act : match.actions()) {
-                QVariantMap map;
-                map.insert(QStringLiteral("text"), act.text());
-                map.insert(QStringLiteral("icon"), act.iconSource());
-                map.insert(QStringLiteral("actionId"), act.id());
-                map.insert(QStringLiteral("actionArgument"), QVariant());
-                list.append(map);
-            }
-            return list;
-        }
-        default:
-            return KRunner::ResultsModel::data(index, role);
+        return CatalogLogic::toActionVariantList(entries);
+    }
+    default:
+        return KRunner::ResultsModel::data(index, role);
     }
 }
 
-bool RunnersModel::trigger(int index, const QString &actionId, const QVariant &argument) {
+bool RunnersModel::trigger(int index, const QString &actionId, const QVariant &argument)
+{
     Q_UNUSED(argument);
 
     auto *mgr = runnerManager();
-    QModelIndex idx = this->index(index, 0);
+    const QModelIndex idx = this->index(index, 0);
     if (!mgr || !idx.isValid()) {
         return false;
     }
 
-    KRunner::QueryMatch match = getQueryMatch(idx);
+    const KRunner::QueryMatch match = getQueryMatch(idx);
     if (!match.isValid() || !match.isEnabled()) {
+        return false;
+    }
+
+    const QString desktopActionName = ActionGuard::parseDesktopActionId(actionId);
+    if (!desktopActionName.isEmpty()) {
+        const KService::Ptr service = resolveMatchService(match);
+        if (!service) {
+            return false;
+        }
+        for (const KServiceAction &act : service->actions()) {
+            if (act.name() == desktopActionName) {
+                auto *job = new KIO::ApplicationLauncherJob(act);
+                job->start();
+                return true;
+            }
+        }
+        qCWarning(lcAppDrawer) << "Acción rápida no encontrada en resultado de búsqueda:" << desktopActionName;
         return false;
     }
 

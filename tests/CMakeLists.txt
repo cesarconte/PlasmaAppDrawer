@@ -38,3 +38,30 @@ target_link_libraries(test_appmodel_lifecycle PRIVATE
     KF6::Service
 )
 add_test(NAME test_appmodel_lifecycle COMMAND test_appmodel_lifecycle)
+
+add_executable(test_action_guard
+    test_action_guard.cpp
+)
+target_link_libraries(test_action_guard PRIVATE
+    plasmaappdrawercore
+    Qt6::Core
+    Qt6::Test
+)
+add_test(NAME test_action_guard COMMAND test_action_guard)
+
+add_executable(test_system_actions
+    test_system_actions.cpp
+    ../src/systemactions.h
+    ../src/systemactions.cpp
+)
+target_include_directories(test_system_actions PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(test_system_actions PRIVATE
+    plasmaappdrawercore
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Qml
+    Qt6::Test
+    KF6::KIOGui
+    KF6::Service
+)
+add_test(NAME test_system_actions COMMAND test_system_actions)
