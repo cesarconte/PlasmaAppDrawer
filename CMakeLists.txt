@@ -16,7 +16,7 @@ include(FeatureSummary)
 
 find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui Qml Quick DBus)
 qt_policy(SET QTP0001 NEW)
-find_package(KF6 6.0 REQUIRED COMPONENTS CoreAddons I18n Config KIO Service)
+find_package(KF6 6.0 REQUIRED COMPONENTS CoreAddons Config KIO Service)
 find_package(KF6Runner 6.0 REQUIRED)
 
 add_library(plasmaappdrawercore STATIC
@@ -50,7 +50,7 @@ target_compile_options(plasmaappdrawermodelsplugin PRIVATE -Wall -Wextra)
 target_link_libraries(plasmaappdrawermodelsplugin PRIVATE
     plasmaappdrawercore
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::DBus
-    KF6::CoreAddons KF6::I18n KF6::ConfigCore KF6::KIOCore KF6::KIOGui KF6::Service KF6::Runner)
+    KF6::CoreAddons KF6::ConfigCore KF6::KIOCore KF6::KIOGui KF6::Service KF6::Runner)
 
 install(TARGETS plasmaappdrawermodelsplugin DESTINATION ${KDE_INSTALL_QMLDIR}/org/cesar/plasmaappdrawer)
 install(FILES ${CMAKE_BINARY_DIR}/org/cesar/plasmaappdrawer/qmldir DESTINATION ${KDE_INSTALL_QMLDIR}/org/cesar/plasmaappdrawer)
