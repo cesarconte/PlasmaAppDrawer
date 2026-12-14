@@ -118,6 +118,7 @@ target_compile_definitions(test_qml_contracts PRIVATE
 )
 target_link_libraries(test_qml_contracts PRIVATE
     Qt6::Core
+    Qt6::Qml
     Qt6::Test
 )
 add_test(NAME test_qml_contracts COMMAND test_qml_contracts)

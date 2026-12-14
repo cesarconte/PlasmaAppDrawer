@@ -23,3 +23,7 @@
   - Aplicados 8 ajustes de diseño y contraste en QML (`MenuRepresentation`, `MainView`, `AppsCategorized`, `CategoryCard`, `AppGridViewDelegate`, `CompactRepresentation`, `SearchList`) con contrato TDD en [test_qml_contracts.cpp](tests/test_qml_contracts.cpp). Pendiente reinstalación final de esta mejora visual.
   - Creada la guía permanente de uso del buscador KRunner en [guia-buscador.md](docs/guia-buscador.md) con todos los complementos activos y atajos del cajón.
   - Cierre de rama: fusionada `feat/plasma6-native-adaptation` en `master` mediante fast-forward y eliminada la rama de trabajo local.
+- **2026-12-14**:
+  - Corregido el sombreado hover del 4.º cuadrante vacío en tarjetas con 1–3 aplicaciones (`slot3Loader` en `contents/ui/CategoryCard.qml:155-163`), devolviendo `emptySlotComponent` cuando `totalCount < 4`, `appSlotComponent` cuando `totalCount === 4` y `miniFolderComponent` cuando `totalCount > 4`.
+  - Añadido test de contrato `categoryCardEmptySlotsStayNonInteractive` con `QJSEngine` en `tests/test_qml_contracts.cpp` (rojo antes del cambio, verde tras el parche) y enlazado `Qt6::Qml` en `tests/CMakeLists.txt`.
+  - Verificación `./scripts/check.sh --strict` en verde (`10/10` tests, `qmllint`, `clang-tidy` y comprobación de patrones prohibidos). Reinstalado en `/usr`, retirada la copia local obsoleta en `~/.local/share/plasma/plasmoids/PlasmaAppDrawer`, reiniciado `plasmashell` y validado en vivo por el usuario.

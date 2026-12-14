@@ -5,6 +5,8 @@
 
 #include <QDir>
 #include <QFile>
+#include <QJSEngine>
+#include <QJSValue>
 #include <QRegularExpression>
 #include <QTest>
 
@@ -21,6 +23,53 @@ private:
             return {};
         }
         return QString::fromUtf8(file.readAll());
+    }
+
+    static QString extractSlotSourceComponentBody(const QString &src, const QString &loaderId)
+    {
+        const QRegularExpression idRe(QStringLiteral(R"(id\s*:\s*%1\b)").arg(QRegularExpression::escape(loaderId)));
+        const QRegularExpressionMatch idMatch = idRe.match(src);
+        if (!idMatch.hasMatch()) {
+            return {};
+        }
+
+        const int propPos = src.indexOf(QStringLiteral("sourceComponent:"), idMatch.capturedEnd());
+        if (propPos < 0) {
+            return {};
+        }
+
+        int pos = propPos + QStringLiteral("sourceComponent:").length();
+        while (pos < src.length() && src.at(pos).isSpace()) {
+            ++pos;
+        }
+        if (pos >= src.length()) {
+            return {};
+        }
+
+        if (src.at(pos) == QLatin1Char('{')) {
+            int depth = 1;
+            const int bodyStart = pos + 1;
+            ++pos;
+            while (pos < src.length() && depth > 0) {
+                if (src.at(pos) == QLatin1Char('{')) {
+                    ++depth;
+                } else if (src.at(pos) == QLatin1Char('}')) {
+                    --depth;
+                }
+                ++pos;
+            }
+            if (depth != 0) {
+                return {};
+            }
+            return src.mid(bodyStart, pos - bodyStart - 1);
+        }
+
+        const int lineEnd = src.indexOf(QLatin1Char('\n'), pos);
+        const QString expr = (lineEnd >= 0 ? src.mid(pos, lineEnd - pos) : src.mid(pos)).trimmed();
+        if (expr.isEmpty()) {
+            return {};
+        }
+        return QStringLiteral("return (%1);").arg(expr);
     }
 
 private Q_SLOTS:
@@ -82,6 +131,62 @@ private Q_SLOTS:
             QVERIFY(!content.isEmpty());
             QVERIFY2(!content.contains(QStringLiteral("Kirigami.Theme.hoverColor")),
                      qPrintable(QStringLiteral("Opaque hoverColor still present in ") + fileName));
+        }
+    }
+
+    void categoryCardEmptySlotsStayNonInteractive()
+    {
+        const QString categoryCardSrc = readUiFile(QStringLiteral("CategoryCard.qml"));
+        QVERIFY(!categoryCardSrc.isEmpty());
+
+        QVERIFY(categoryCardSrc.contains(QRegularExpression(
+            QStringLiteral(R"(Component\s*\{\s*id:\s*emptySlotComponent\s*Item\s*\{\s*\}\s*\})"))));
+
+        const QStringList loaderIds{
+            QStringLiteral("slot0Loader"),
+            QStringLiteral("slot1Loader"),
+            QStringLiteral("slot2Loader"),
+            QStringLiteral("slot3Loader"),
+        };
+
+        QStringList bodies;
+        for (const QString &loaderId : loaderIds) {
+            const QString body = extractSlotSourceComponentBody(categoryCardSrc, loaderId);
+            QVERIFY2(!body.isEmpty(), qPrintable(QStringLiteral("Missing sourceComponent in ") + loaderId));
+            bodies.append(body);
+        }
+
+        struct Expectation {
+            int totalCount;
+            QStringList expectedSlots;
+        };
+        const QList<Expectation> cases{
+            { 0, { QStringLiteral("empty"), QStringLiteral("empty"), QStringLiteral("empty"), QStringLiteral("empty") } },
+            { 1, { QStringLiteral("app"),   QStringLiteral("empty"), QStringLiteral("empty"), QStringLiteral("empty") } },
+            { 2, { QStringLiteral("app"),   QStringLiteral("app"),   QStringLiteral("empty"), QStringLiteral("empty") } },
+            { 3, { QStringLiteral("app"),   QStringLiteral("app"),   QStringLiteral("app"),   QStringLiteral("empty") } },
+            { 4, { QStringLiteral("app"),   QStringLiteral("app"),   QStringLiteral("app"),   QStringLiteral("app")   } },
+            { 5, { QStringLiteral("app"),   QStringLiteral("app"),   QStringLiteral("app"),   QStringLiteral("folder") } },
+            { 13, { QStringLiteral("app"),  QStringLiteral("app"),   QStringLiteral("app"),   QStringLiteral("folder") } },
+        };
+
+        QJSEngine engine;
+        for (const auto &c : cases) {
+            for (int slot = 0; slot < 4; ++slot) {
+                const QString script = QStringLiteral(
+                    "(function(totalCount) {\n"
+                    "    const categoryCard = { totalCount: totalCount };\n"
+                    "    const emptySlotComponent = \"empty\";\n"
+                    "    const appSlotComponent = \"app\";\n"
+                    "    const miniFolderComponent = \"folder\";\n"
+                    "    %1\n"
+                    "})(%2)")
+                    .arg(bodies.at(slot))
+                    .arg(c.totalCount);
+                const QJSValue result = engine.evaluate(script);
+                QVERIFY2(!result.isError(), qPrintable(result.toString()));
+                QCOMPARE(result.toString(), c.expectedSlots.at(slot));
+            }
         }
     }
 };

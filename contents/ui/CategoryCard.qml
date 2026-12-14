@@ -153,10 +153,10 @@ Rectangle {
                 Layout.preferredWidth: 1
                 Layout.preferredHeight: 1
                 sourceComponent: {
-                    if (categoryCard.totalCount <= 0) {
+                    if (categoryCard.totalCount < 4) {
                         return emptySlotComponent;
                     }
-                    if (categoryCard.totalCount <= 4) {
+                    if (categoryCard.totalCount === 4) {
                         return appSlotComponent;
                     }
                     return miniFolderComponent;
